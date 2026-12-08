@@ -1,0 +1,1629 @@
+/* 화면별 배치. 색과 글꼴은 common.css 변수를 사용한다. */
+
+/* ----- 로그인. 상단 바 없이 가운데 카드만 둔다. ----- */
+
+.screen {
+  min-height: 100dvh;
+  display: flex;
+  align-items: safe center;
+  justify-content: safe center;
+  padding: var(--space-3) var(--space-2);
+}
+
+.panel {
+  width: min(400px, 100%);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+}
+
+.card {
+  width: 100%;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.card-body {
+  padding: var(--space-4) var(--space-3);
+}
+
+.brand {
+  margin-bottom: var(--space-3);
+  text-align: center;
+}
+
+.logo {
+  display: block;
+  width: min(200px, 78%);
+  height: auto;
+  margin: 0 auto;
+}
+
+.logo-text {
+  margin: var(--space-1) 0;
+  color: var(--color-main);
+  font-size: 40px;
+  font-weight: 700;
+  letter-spacing: -0.05em;
+  line-height: 1.1;
+}
+
+.logo-text span {
+  color: var(--color-point);
+}
+
+.tagline {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-sub);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.login-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.login-form .primary-button {
+  width: 100%;
+}
+
+.field {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.field label,
+.search-label,
+.sub-label {
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.field input,
+.search-input,
+.ai-extra {
+  width: 100%;
+  height: 48px;
+  padding: 0 var(--space-2);
+}
+
+.message {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.message:not(:empty) {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  background: rgba(242, 140, 40, 0.12);
+  color: var(--color-point);
+}
+
+.help-note {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-sub);
+  font-size: 13px;
+  line-height: 1.5;
+  text-align: center;
+}
+
+/* ----- 메인 화면 ----- */
+
+/* 홈 상단 바 로고만. 높이를 맞추고 가로는 그림 비율 그대로 둔다. */
+.home-logo {
+  width: auto;
+  height: 40px;
+  object-fit: contain;
+  object-position: left center;
+}
+
+@media (max-width: 360px) {
+  .home-logo {
+    height: 32px;
+  }
+}
+
+.app {
+  min-height: 100dvh;
+}
+
+.workspace {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: min(var(--page-width), calc(100% - 32px));
+  margin: 0 auto;
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.side-column {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  width: 100%;
+  min-width: 0;
+}
+
+.profile-panel,
+.contest-card,
+.edit-card,
+.profile-card,
+.chat-card,
+.empty-message {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+/* 휴대폰에서는 아이콘·닉네임·학과·버튼이 한 장의 납작한 카드에 들어간다. */
+.profile-panel {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr);
+  grid-template-areas:
+    "avatar name"
+    "avatar meta"
+    "button button"
+    "extra extra";
+  align-items: center;
+  column-gap: var(--space-2);
+  row-gap: var(--space-1);
+  height: auto;
+  padding: var(--space-2);
+}
+
+.home-avatar {
+  grid-area: avatar;
+  display: grid;
+  place-items: center;
+  width: 48px;
+  height: 48px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text-faint);
+}
+
+.home-avatar svg {
+  width: 24px;
+  height: 24px;
+  fill: currentColor;
+}
+
+.nickname {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 18px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.35;
+}
+
+.profile-heading {
+  grid-area: name;
+  display: flex;
+  align-items: center;
+  justify-content: flex-start;
+  min-width: 0;
+  gap: var(--space-1);
+}
+
+.profile-heading h2,
+.contest-panel h1,
+.contest-name,
+.contest-period,
+.contest-people,
+.profile-line,
+.edit-title,
+.edit-lead,
+.edit-card h2,
+.profile-block h2 {
+  margin: 0;
+}
+
+.profile-heading h2 {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.icon-button {
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: rgba(30, 58, 110, 0.08);
+  color: var(--color-main);
+  cursor: pointer;
+}
+
+.icon-button svg,
+.profile-link svg {
+  width: 16px;
+  height: 16px;
+  fill: currentColor;
+}
+
+.icon-button:hover {
+  background: rgba(30, 58, 110, 0.14);
+}
+
+.profile-line {
+  grid-area: meta;
+  margin: 0;
+  color: var(--color-text-sub);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+/* 버튼 아래의 빈 자리. 나중에 나의 강점을 넣는다. */
+.profile-extra {
+  grid-area: extra;
+}
+
+.profile-panel .ghost-button {
+  grid-area: button;
+  width: 100%;
+  margin-top: var(--space-1);
+}
+
+.contest-panel h1 {
+  margin-bottom: var(--space-2);
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.search-panel {
+  margin-bottom: var(--space-2);
+}
+
+.search-field {
+  position: relative;
+}
+
+.search-icon {
+  position: absolute;
+  top: 50%;
+  left: var(--space-2);
+  width: 20px;
+  height: 20px;
+  color: var(--color-text-faint);
+  transform: translateY(-50%);
+  pointer-events: none;
+}
+
+.search-input {
+  padding-left: 48px;
+}
+
+.empty-message {
+  margin: 0 0 var(--space-2);
+  padding: var(--space-2);
+  color: var(--color-text-sub);
+  text-align: center;
+}
+
+.contest-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+}
+
+a.contest-card {
+  color: inherit;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.contest-card {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+  transition: transform 0.2s ease, box-shadow 0.2s ease;
+}
+
+/* 접수 중·접수 예정만 살짝 떠오른다. 마감 카드는 흐리게만 둔다. */
+.contest-card.is-open:hover,
+.contest-card.is-soon:hover {
+  transform: translateY(-4px);
+  box-shadow: 0 8px 16px rgba(0, 0, 0, 0.1);
+}
+
+.contest-card.is-closed {
+  opacity: 0.55;
+}
+
+.contest-card.is-closed:hover {
+  transform: none;
+  box-shadow: var(--shadow-card);
+}
+
+/* 이미지 칸은 4:3. 포스터는 잘리지 않고, 빈 곳은 흐린 같은 그림으로 채운다. */
+.contest-visual,
+.contest-image-fallback {
+  position: relative;
+  aspect-ratio: 4 / 3;
+  overflow: hidden;
+  background: var(--color-bg);
+}
+
+.contest-blur,
+.contest-image {
+  display: block;
+}
+
+.contest-blur {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(18px);
+  transform: scale(1.12);
+}
+
+.contest-image {
+  position: relative;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
+.contest-image-fallback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: var(--color-text-faint);
+  font-size: 14px;
+}
+
+.contest-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  align-items: stretch;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2);
+}
+
+.contest-status-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.contest-dday {
+  margin: 0;
+  color: var(--color-point);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.contest-status,
+.status-badge {
+  display: inline-block;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.contest-status.is-open,
+.badge-open {
+  color: var(--color-point);
+  background: rgba(242, 140, 40, 0.12);
+}
+
+.contest-status.is-soon {
+  color: var(--color-main);
+  background: rgba(30, 58, 110, 0.08);
+}
+
+.contest-status.is-closed,
+.badge-closed {
+  color: var(--color-text-sub);
+  background: var(--color-bg);
+}
+
+.contest-name {
+  display: -webkit-box;
+  overflow: hidden;
+  min-height: calc(1.45em * 2);
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.45;
+  -webkit-box-orient: vertical;
+  -webkit-line-clamp: 2;
+}
+
+.contest-period {
+  color: var(--color-text-sub);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.contest-people {
+  margin-top: auto;
+  padding-top: var(--space-1);
+  color: var(--color-text-faint);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+/* 태블릿부터 내 정보와 채팅은 왼쪽 300px에 붙고, 공고 카드는 2개다. */
+@media (min-width: 700px) {
+  .workspace {
+    flex-direction: row;
+    align-items: flex-start;
+    gap: var(--space-3);
+  }
+
+  .side-column {
+    flex: 0 0 300px;
+    width: 300px;
+  }
+
+  .profile-panel {
+    display: flex;
+    flex-direction: column;
+    align-items: stretch;
+    width: 100%;
+  }
+
+  .home-avatar {
+    width: 64px;
+    height: 64px;
+  }
+
+  .home-avatar svg {
+    width: 32px;
+    height: 32px;
+  }
+
+  .contest-panel {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .contest-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+/* 넓은 화면에서는 카드를 3개 둔다. 본문 최대 너비는 1200px. */
+@media (min-width: 1100px) {
+  .contest-grid {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+/* ----- 내 정보 수정 ----- */
+
+.edit-wrap {
+  width: min(var(--page-width), calc(100% - 32px));
+  margin: 0 auto;
+  padding: var(--space-4) 0 128px;
+}
+
+.edit-title,
+.edit-lead,
+#edit-sections {
+  max-width: 800px;
+}
+
+.edit-title {
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.edit-lead,
+.edit-desc,
+.char-count,
+.pick-count,
+.profile-meta,
+.profile-missing {
+  color: var(--color-text-sub);
+}
+
+.edit-lead {
+  margin-top: var(--space-1);
+  margin-bottom: var(--space-3);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.edit-card {
+  max-width: 800px;
+  margin: 0 0 var(--space-2);
+  padding: var(--space-3);
+}
+
+.edit-card h2 {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.edit-card-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.edit-desc {
+  margin: var(--space-1) 0 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.sub-label {
+  margin: var(--space-2) 0 var(--space-1);
+}
+
+.pick-count,
+.char-count {
+  margin: 0;
+  font-size: 13px;
+}
+
+.char-count {
+  text-align: right;
+}
+
+.edit-card .field {
+  margin-top: var(--space-2);
+}
+
+.edit-card textarea {
+  width: 100%;
+  min-height: 96px;
+  padding: var(--space-2);
+  resize: vertical;
+}
+
+.field-error {
+  margin: var(--space-1) 0 0;
+  color: var(--color-point);
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.pill-list,
+.ai-list,
+.tag-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.ai-list {
+  flex-direction: column;
+  align-items: stretch;
+  margin-top: var(--space-2);
+}
+
+.pill {
+  max-width: 100%;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 400;
+  line-height: 1.45;
+  text-align: left;
+  white-space: normal;
+  cursor: pointer;
+}
+
+.pill[aria-pressed="true"],
+.pill.is-static {
+  background: rgba(30, 58, 110, 0.08);
+  border-color: transparent;
+  color: var(--color-main);
+  font-weight: 600;
+}
+
+.pill.is-static {
+  cursor: default;
+}
+
+.ai-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.fee-pills {
+  margin: 0;
+}
+
+.ai-extra {
+  flex: 1 1 160px;
+  min-width: 140px;
+}
+
+.edit-bar {
+  position: fixed;
+  right: 0;
+  bottom: 0;
+  left: 0;
+  z-index: 3;
+  padding: var(--space-2) 0;
+  background: var(--color-card);
+  border-top: 1px solid var(--color-line);
+}
+
+.edit-bar-inner {
+  display: flex;
+  gap: var(--space-1);
+  width: min(var(--page-width), calc(100% - 32px));
+  margin: 0 auto;
+}
+
+.edit-bar .ghost-button,
+.edit-bar .primary-button {
+  flex: 1 1 0;
+  max-width: 396px;
+}
+
+/* ----- 내 정보 보기 ----- */
+
+.profile-wrap {
+  width: min(var(--page-width), calc(100% - 32px));
+  margin: 0 auto;
+  padding: var(--space-3) 0 var(--space-4);
+}
+
+.profile-toolbar,
+#profile-view {
+  width: min(700px, 100%);
+  margin-right: auto;
+  margin-left: auto;
+}
+
+.profile-toolbar {
+  display: flex;
+  gap: var(--space-1);
+  margin-bottom: var(--space-2);
+}
+
+.profile-toolbar .profile-link,
+.profile-empty .profile-link {
+  flex: 1;
+}
+
+.profile-link svg {
+  margin-right: var(--space-1);
+}
+
+.profile-card {
+  padding: var(--space-3);
+}
+
+.profile-empty {
+  text-align: center;
+}
+
+.profile-empty p {
+  margin: 0 0 var(--space-2);
+  font-size: 16px;
+}
+
+.profile-empty .profile-link {
+  flex: none;
+  min-width: 176px;
+}
+
+.profile-head {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+.profile-avatar {
+  display: grid;
+  flex: 0 0 72px;
+  place-items: center;
+  width: 72px;
+  height: 72px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text-faint);
+}
+
+.profile-avatar svg {
+  width: 32px;
+  height: 32px;
+  fill: currentColor;
+}
+
+.profile-id {
+  min-width: 0;
+}
+
+.profile-name {
+  margin: 0;
+  font-size: 24px;
+  font-weight: 700;
+  line-height: 1.3;
+  letter-spacing: -0.03em;
+}
+
+.profile-meta,
+.profile-card .profile-intro,
+.profile-missing,
+.status-badge {
+  margin-top: var(--space-1);
+}
+
+.profile-meta,
+.profile-missing,
+.profile-card .profile-intro {
+  margin-bottom: 0;
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.profile-card .profile-intro {
+  color: var(--color-text);
+}
+
+.profile-missing {
+  color: var(--color-text-faint);
+}
+
+.profile-card hr {
+  margin: var(--space-2) 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+}
+
+.profile-block {
+  margin-top: var(--space-2);
+}
+
+.profile-block h2 {
+  margin-bottom: var(--space-1);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.tag,
+.ai-view {
+  max-width: 100%;
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: normal;
+}
+
+.tag {
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+}
+
+/* 강점·성격·관심은 남색 톤, 나머지 태그는 회색 톤으로만 구분한다 */
+.tag-blue,
+.tag-green,
+.tag-purple {
+  background: rgba(30, 58, 110, 0.08);
+  color: var(--color-main);
+}
+
+.tag-gray {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.ai-view {
+  display: inline-flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.ai-view .status-badge {
+  margin-top: 0;
+  font-size: 12px;
+}
+
+/* ----- 공모전 상세 ----- */
+
+.detail-wrap {
+  width: min(var(--page-width), calc(100% - 32px));
+  margin: 0 auto;
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.back-link {
+  display: inline-flex;
+  align-items: center;
+  margin-bottom: var(--space-2);
+  color: var(--color-text-sub);
+  font-size: 14px;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.back-link:hover {
+  color: var(--color-main);
+}
+
+/* 휴대폰에서는 포스터가 위, 설명이 아래. 넓은 화면에서 좌우로 나눈다. */
+.detail-layout {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-3);
+}
+
+.detail-poster {
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+  padding: var(--space-2);
+}
+
+.detail-poster-image {
+  display: block;
+  width: 100%;
+  height: auto;
+  object-fit: contain;
+}
+
+.detail-heading {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-2);
+}
+
+.detail-title-block {
+  min-width: 0;
+}
+
+.detail-name {
+  margin: var(--space-2) 0 0;
+  font-size: 28px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+  line-height: 1.35;
+}
+
+.detail-lead {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-sub);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+/* 상세 화면 오른쪽 위 담기 버튼 */
+.cart-slot {
+  flex: 0 0 auto;
+}
+
+.cart-add {
+  min-height: 40px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-point);
+  border-radius: var(--radius-control);
+  background: var(--color-point);
+  color: var(--color-card);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 600;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.cart-add.is-saved {
+  border-color: var(--color-main);
+  background: var(--color-card);
+  color: var(--color-main);
+}
+
+.cart-add.is-closed,
+.cart-add:disabled {
+  border-color: var(--color-line);
+  background: var(--color-bg);
+  color: var(--color-text-sub);
+  cursor: not-allowed;
+}
+
+.cart-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.cart-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.cart-count {
+  position: absolute;
+  top: 0;
+  right: 0;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-point);
+  color: var(--color-card);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.cart-backdrop {
+  position: fixed;
+  inset: 0;
+  z-index: 5;
+  display: none;
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.cart-backdrop.is-open {
+  display: block;
+}
+
+.cart-panel {
+  position: fixed;
+  top: 0;
+  right: 0;
+  z-index: 6;
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 100%);
+  height: 100%;
+  background: var(--color-card);
+  box-shadow: var(--shadow-card);
+  transform: translateX(100%);
+  transition: transform 0.2s ease;
+}
+
+.cart-panel.is-open {
+  transform: translateX(0);
+}
+
+body.cart-open {
+  overflow: hidden;
+}
+
+.cart-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.cart-head h2 {
+  margin: 0;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.cart-close {
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.cart-list {
+  flex: 1;
+  overflow: auto;
+}
+
+.cart-item {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.cart-item.is-closed {
+  opacity: 0.55;
+}
+
+.cart-item-link {
+  display: flex;
+  flex: 1;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.cart-thumb {
+  flex: 0 0 56px;
+  width: 56px;
+  height: 56px;
+  object-fit: contain;
+  border-radius: var(--radius-control);
+  background: var(--color-bg);
+}
+
+.cart-item-text {
+  min-width: 0;
+}
+
+.cart-item-name {
+  margin: 0 0 var(--space-1);
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.cart-remove {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: var(--space-1);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-text-sub);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.cart-empty {
+  padding: var(--space-4) var(--space-2);
+  text-align: center;
+}
+
+.cart-empty p {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-sub);
+  font-size: 15px;
+}
+
+.cart-toast {
+  position: fixed;
+  bottom: var(--space-3);
+  left: 50%;
+  z-index: 7;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-pill);
+  background: var(--color-text);
+  color: var(--color-card);
+  font-size: 14px;
+  transform: translateX(-50%);
+}
+
+@media (max-width: 360px) {
+  .cart-add {
+    position: fixed;
+    right: 0;
+    bottom: 0;
+    left: 0;
+    z-index: 4;
+    width: 100%;
+    min-height: 48px;
+    border-radius: 0;
+  }
+
+  .detail-wrap {
+    padding-bottom: 72px;
+  }
+
+  .cart-panel {
+    width: 100%;
+  }
+
+  body:has(.cart-add) .cart-toast {
+    bottom: 64px;
+  }
+}
+
+.info-table {
+  margin: var(--space-3) 0;
+}
+
+.info-row {
+  display: grid;
+  grid-template-columns: 96px minmax(0, 1fr);
+  gap: var(--space-2);
+  padding: var(--space-1) 0;
+}
+
+.info-row dt {
+  margin: 0;
+  color: var(--color-text-sub);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+.info-row dd {
+  margin: 0;
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.detail-section {
+  margin-top: var(--space-2);
+  padding: var(--space-3);
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.detail-section h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.detail-copy {
+  margin: 0;
+  font-size: 15px;
+  line-height: 1.7;
+}
+
+.detail-list,
+.schedule-list {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.detail-list li,
+.schedule-list li {
+  padding: var(--space-1) 0;
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.schedule-list li {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1) var(--space-2);
+}
+
+.schedule-step {
+  flex: 0 0 72px;
+  color: var(--color-main);
+  font-weight: 600;
+}
+
+.schedule-when {
+  color: var(--color-text);
+}
+
+.detail-note {
+  margin: var(--space-3) 0 0;
+  padding: var(--space-2);
+  border-radius: var(--radius-card);
+  background: rgba(242, 140, 40, 0.12);
+  color: var(--color-text);
+  font-size: 14px;
+  line-height: 1.6;
+}
+
+.detail-disclaimer {
+  margin: var(--space-2) 0 0;
+  color: var(--color-text-faint);
+  font-size: 12px;
+}
+
+.detail-empty {
+  padding: var(--space-4) var(--space-2);
+  text-align: center;
+}
+
+.detail-empty p {
+  margin: 0 0 var(--space-2);
+  font-size: 16px;
+}
+
+.detail-empty .ghost-button {
+  min-width: 160px;
+}
+
+@media (min-width: 900px) {
+  .detail-layout {
+    flex-direction: row;
+    align-items: flex-start;
+  }
+
+  .detail-poster {
+    position: sticky;
+    top: calc(var(--bar-height) + var(--space-2));
+    flex: 0 0 40%;
+    width: 40%;
+  }
+
+  .detail-main {
+    flex: 1 1 60%;
+    min-width: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .screen {
+    padding: var(--space-2);
+  }
+
+  .card-body,
+  .edit-card,
+  .profile-card {
+    padding: var(--space-2);
+  }
+
+  .logo-text,
+  .edit-title {
+    font-size: 32px;
+  }
+
+  .profile-name {
+    font-size: 22px;
+  }
+
+  .profile-avatar {
+    flex-basis: 64px;
+    width: 64px;
+    height: 64px;
+  }
+}
+
+/* ----- 시연용 채팅 ----- */
+
+.chat-card {
+  padding: var(--space-2);
+}
+
+.chat-card-head,
+.chat-row-top,
+.chat-row-bottom,
+.chat-window-head,
+.chat-picker-head,
+.chat-form {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+}
+
+.chat-card-head h2,
+.chat-picker-head h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.chat-new,
+.chat-reset,
+.chat-close,
+.chat-send,
+.chat-row,
+.chat-picker-row {
+  font: inherit;
+  cursor: pointer;
+}
+
+.chat-new {
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-main);
+  font-size: 13px;
+  font-weight: 600;
+}
+
+.chat-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  width: 100%;
+  margin-top: var(--space-1);
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+  text-align: left;
+}
+
+.chat-avatar {
+  display: grid;
+  flex: 0 0 40px;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-main);
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.chat-row-body {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.chat-row-name {
+  flex: 1;
+  min-width: 0;
+  overflow: hidden;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-row-time {
+  flex: 0 0 auto;
+}
+
+.chat-row-time,
+.chat-bubble-time,
+.chat-peer-meta,
+.chat-typing {
+  color: var(--color-text-sub);
+  font-size: 12px;
+}
+
+.chat-row-text {
+  overflow: hidden;
+  color: var(--color-text-sub);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.chat-unread {
+  flex: 0 0 auto;
+  min-width: 16px;
+  height: 16px;
+  padding: 0 4px;
+  border-radius: var(--radius-pill);
+  background: var(--color-point);
+  color: var(--color-card);
+  font-size: 11px;
+  font-weight: 700;
+  line-height: 16px;
+  text-align: center;
+}
+
+.chat-empty {
+  margin: var(--space-2) 0;
+  color: var(--color-text-sub);
+  font-size: 14px;
+}
+
+.chat-reset {
+  display: block;
+  width: 100%;
+  margin-top: var(--space-1);
+  padding: var(--space-1) 0 0;
+  border: 0;
+  border-top: 1px solid var(--color-line);
+  background: transparent;
+  color: var(--color-text-faint);
+  font-size: 12px;
+  text-align: center;
+}
+
+.chat-window {
+  position: fixed;
+  right: var(--space-2);
+  bottom: var(--space-2);
+  z-index: 8;
+  display: flex;
+  flex-direction: column;
+  width: 360px;
+  height: 520px;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  box-shadow: 0 8px 24px rgba(0, 0, 0, 0.12);
+}
+
+.chat-window-head,
+.chat-form {
+  padding: var(--space-2);
+}
+
+.chat-window-head {
+  border-bottom: 1px solid var(--color-line);
+}
+
+.chat-peer-name {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.chat-peer-meta,
+.chat-typing {
+  margin: 4px 0 0;
+}
+
+.chat-close {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  font-size: 24px;
+  line-height: 1;
+}
+
+.chat-notice {
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  background: var(--color-bg);
+  color: var(--color-text-sub);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.chat-log {
+  flex: 1;
+  overflow: auto;
+  padding: var(--space-2);
+}
+
+.chat-date {
+  margin: var(--space-2) 0 var(--space-1);
+  color: var(--color-text-faint);
+  font-size: 12px;
+  text-align: center;
+}
+
+.chat-bubble-row {
+  display: flex;
+  align-items: flex-end;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.chat-bubble-row.is-mine {
+  flex-direction: row-reverse;
+}
+
+.chat-bubble {
+  max-width: 75%;
+  margin: 0;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-card);
+  font-size: 14px;
+  line-height: 1.45;
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+}
+
+.chat-bubble-row .chat-bubble {
+  background: var(--color-bg);
+  color: var(--color-text);
+}
+
+.chat-bubble-row.is-mine .chat-bubble {
+  background: var(--color-main);
+  color: var(--color-card);
+}
+
+.chat-form {
+  border-top: 1px solid var(--color-line);
+}
+
+.chat-form textarea {
+  flex: 1;
+  min-height: 40px;
+  max-height: 96px;
+  padding: var(--space-1);
+  resize: none;
+}
+
+.chat-send {
+  min-height: 40px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-main);
+  color: var(--color-card);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.chat-picker {
+  position: fixed;
+  inset: 0;
+  z-index: 8;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.chat-picker-card {
+  display: flex;
+  flex-direction: column;
+  width: min(360px, 100%);
+  max-height: min(520px, 100%);
+  background: var(--color-card);
+  border-radius: var(--radius-card);
+}
+
+.chat-picker-head {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.chat-picker-list {
+  overflow: auto;
+}
+
+.chat-picker-row {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  width: 100%;
+  padding: var(--space-2);
+  border: 0;
+  border-bottom: 1px solid var(--color-line);
+  background: transparent;
+  text-align: left;
+}
+
+@media (max-width: 360px) {
+  .chat-window,
+  .chat-picker {
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    padding: 0;
+    border-radius: 0;
+  }
+
+  .chat-picker-card {
+    width: 100%;
+    max-height: none;
+    height: 100%;
+    border-radius: 0;
+  }
+}

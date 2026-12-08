@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>공모전 | 행정사</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 로그인 확인 전에는 숨긴다. -->
+  <div id="contest-page" class="app" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="top-logo-link" href="home.html">
+          <img
+            class="top-logo home-logo"
+            src="images/logosquare.png"
+            alt="행정사"
+            onerror="this.hidden = true; this.nextElementSibling.hidden = false;"
+          >
+          <p class="top-logo-text" hidden>행정<span>사</span></p>
+        </a>
+        <div class="topbar-user">
+          <span id="topbar-name" class="topbar-name"></span>
+          <button id="logout-button" class="ghost-button topbar-logout" type="button">로그아웃</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="detail-wrap">
+      <a class="back-link" href="home.html">← 목록으로</a>
+      <div id="contest-detail"></div>
+    </main>
+  </div>
+
+  <!-- 상태와 D-day 계산은 홈과 같은 home.js 함수를 쓴다. -->
+  <script src="data/contests.js"></script>
+  <script src="js/home.js"></script>
+  <script src="js/login.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/contest.js"></script>
+</body>
+</html>

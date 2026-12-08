@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>행정사</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 로그인 정보가 확인되기 전에는 숨겨 둔다. 없으면 로그인 화면으로 돌아간다. -->
+  <div id="home" class="app" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="top-logo-link">
+          <img
+            class="top-logo home-logo"
+            src="images/logosquare.png"
+            alt="행정사"
+            onerror="this.hidden = true; this.nextElementSibling.hidden = false;"
+          >
+          <!-- 로고 파일이 없으면 이 글자를 보여 준다 -->
+          <p class="top-logo-text" hidden>행정<span>사</span></p>
+        </div>
+        <div class="topbar-user">
+          <span id="topbar-name" class="topbar-name"></span>
+          <button id="logout-button" class="ghost-button topbar-logout" type="button">로그아웃</button>
+        </div>
+      </div>
+    </header>
+
+    <div class="workspace">
+      <div class="side-column">
+      <!-- 왼쪽: 내 정보. 학번과 생년월일은 보여 주지 않는다. -->
+      <aside class="profile-panel" aria-label="내 정보">
+        <div class="home-avatar" aria-hidden="true">
+          <svg viewBox="0 0 24 24">
+            <circle cx="12" cy="8" r="3.5"></circle>
+            <path d="M6 19.5c.6-3 2.8-4.8 6-4.8s5.4 1.8 6 4.8H6z"></path>
+          </svg>
+        </div>
+        <div class="profile-heading">
+          <p id="nickname" class="nickname"></p>
+          <button id="edit-profile" class="icon-button" type="button" aria-label="내 정보 수정">
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path>
+            </svg>
+          </button>
+        </div>
+        <p id="grade" class="profile-line"></p>
+        <a class="ghost-button profile-view-link" href="profile.html">내 프로필 보기</a>
+        <!-- 나중에 나의 강점을 넣을 빈 자리. 지금은 아무 글도 두지 않는다. -->
+        <div class="profile-extra"></div>
+      </aside>
+
+      <!-- 프로필 카드 아래 최근 대화. 내용은 chat.js가 채운다. -->
+      <section class="chat-card" aria-labelledby="chat-title">
+        <div class="chat-card-head">
+          <h2 id="chat-title">최신 채팅</h2>
+          <button id="new-chat" class="chat-new" type="button">+ 새 대화</button>
+        </div>
+        <div id="chat-preview"></div>
+        <button id="reset-chat" class="chat-reset" type="button">시연 대화 초기화</button>
+      </section>
+      </div>
+
+      <!-- 오른쪽: 공모전. 카드 내용은 data/contests.js에서 가져온다. -->
+      <section class="contest-panel" aria-labelledby="contest-title">
+        <h1 id="contest-title">공모전 · 비교과 공고</h1>
+        <div class="search-panel">
+          <div class="search-field">
+            <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
+              <circle cx="11" cy="11" r="6.5" fill="none" stroke="currentColor" stroke-width="2"></circle>
+              <path d="M16 16l4.5 4.5" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"></path>
+            </svg>
+            <input
+              id="program-search"
+              class="search-input"
+              type="search"
+              placeholder="공모전 이름으로 검색"
+              aria-label="공모전 이름으로 검색"
+              autocomplete="off"
+            >
+          </div>
+        </div>
+        <p id="empty-message" class="empty-message" hidden>검색 결과가 없습니다</p>
+        <div id="contest-grid" class="contest-grid"></div>
+      </section>
+    </div>
+  </div>
+
+  <!-- 공고 목록과 화면 채우기를 먼저 읽고, 마지막에 로그인 확인을 한다 -->
+  <script src="data/students.js"></script>
+  <script src="data/contests.js"></script>
+  <script src="data/chats.js"></script>
+  <script src="js/home.js"></script>
+  <script src="js/chat-store.js"></script>
+  <script src="js/login.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/chat.js"></script>
+</body>
+</html>

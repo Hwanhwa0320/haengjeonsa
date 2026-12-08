@@ -1,0 +1,210 @@
+/* 행정사 공통 디자인
+   색, 글꼴, 둥글기, 간격을 이 파일 한곳에서만 정한다.
+   화면별 CSS는 여기 변수를 가져다 쓴다. */
+
+:root {
+  /* 로고에서 가져온 남색과 주황. 주황은 꼭 강조할 때만 쓴다. */
+  --color-main: #1e3a6e;
+  --color-point: #f28c28;
+
+  /* 글자 세 단계 */
+  --color-text: #191f28;
+  --color-text-sub: #6b7684;
+  --color-text-faint: #9aa4b2;
+
+  /* 배경, 카드, 테두리 */
+  --color-bg: #f7f8fa;
+  --color-card: #ffffff;
+  --color-line: #e5e8eb;
+
+  /* 글꼴은 Pretendard 하나만. 구분은 굵기와 크기로 한다. */
+  --font: "Pretendard", sans-serif;
+
+  /* 모서리: 카드 12, 버튼·입력칸 8, 태그·배지는 완전히 둥글게 */
+  --radius-card: 12px;
+  --radius-control: 8px;
+  --radius-pill: 999px;
+
+  /* 간격은 8의 배수만 */
+  --space-1: 8px;
+  --space-2: 16px;
+  --space-3: 24px;
+  --space-4: 32px;
+
+  /* 상단 바와 본문이 같이 쓰는 너비 */
+  --page-width: 1200px;
+  --bar-height: 64px;
+  --shadow-card: 0 1px 3px rgba(0, 0, 0, 0.04);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+/* hidden이 다른 display 규칙에 밀려 내용이 잠깐 보이지 않게 한다 */
+[hidden] {
+  display: none !important;
+}
+
+html,
+body {
+  margin: 0;
+  min-height: 100%;
+}
+
+body {
+  min-height: 100dvh;
+  color: var(--color-text);
+  font-family: var(--font);
+  font-weight: 400;
+  background: var(--color-bg);
+  word-break: keep-all;
+}
+
+button,
+input,
+textarea {
+  font-family: inherit;
+}
+
+/* 주 버튼: 남색 배경, 흰 글씨. 글자는 정가운데. */
+.primary-button,
+.ghost-button {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: var(--space-1) var(--space-2);
+  border-radius: var(--radius-control);
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  text-align: center;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.primary-button {
+  border: 1px solid var(--color-main);
+  background: var(--color-main);
+  color: var(--color-card);
+}
+
+.primary-button:hover {
+  opacity: 0.92;
+}
+
+/* 보조 버튼: 흰 배경과 테두리 */
+.ghost-button {
+  border: 1px solid var(--color-line);
+  background: var(--color-card);
+  color: var(--color-text);
+}
+
+.ghost-button:hover {
+  background: var(--color-bg);
+}
+
+.primary-button:focus-visible,
+.ghost-button:focus-visible {
+  outline: 2px solid var(--color-main);
+  outline-offset: 2px;
+}
+
+/* 입력칸은 클릭하면 테두리가 남색으로 바뀐다 */
+input,
+textarea {
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-text);
+  font-size: 16px;
+  font-weight: 400;
+}
+
+input:focus,
+textarea:focus {
+  outline: none;
+  border-color: var(--color-main);
+}
+
+/* 상단 바. 로그인 화면에는 두지 않는다. */
+.topbar {
+  position: sticky;
+  top: 0;
+  z-index: 2;
+  display: flex;
+  align-items: center;
+  height: var(--bar-height);
+  background: var(--color-card);
+  border-bottom: 1px solid var(--color-line);
+}
+
+/* 본문과 같은 최대 너비라서, 로고 왼쪽과 본문 왼쪽이 같은 선에 온다 */
+.topbar-inner {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: min(var(--page-width), calc(100% - 32px));
+  margin: 0 auto;
+}
+
+.top-logo-link {
+  display: flex;
+  align-items: center;
+  min-width: 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+/* 로고 파일은 글자와 그림이 세로로 길게 들어 있다.
+   막대 안에서는 위쪽 '행정사' 글자만 약 32px 높이로 잘라 보여 준다. */
+.top-logo {
+  display: block;
+  width: 104px;
+  height: 32px;
+  object-fit: cover;
+  object-position: center 7%;
+}
+
+.top-logo-text {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.04em;
+  color: var(--color-main);
+}
+
+.top-logo-text span {
+  color: var(--color-point);
+}
+
+.topbar-user {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  flex: 0 0 auto;
+}
+
+.topbar-name {
+  color: var(--color-text-sub);
+  font-size: 14px;
+  font-weight: 400;
+}
+
+/* 상단의 로그아웃은 작은 글자 버튼이다. 동작은 기존 로그아웃과 같다. */
+.topbar-logout {
+  width: auto;
+  min-height: 32px;
+  padding: var(--space-1) var(--space-2);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+/* 휴대폰에서는 닉네임을 숨기고 로고와 로그아웃만 남긴다 */
+@media (max-width: 360px) {
+  .topbar-name {
+    display: none;
+  }
+}

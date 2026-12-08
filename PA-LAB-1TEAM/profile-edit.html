@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>내 정보 수정 | 행정사</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 로그인 확인 전에는 숨긴다. -->
+  <div id="edit-page" class="app" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="top-logo-link" href="home.html">
+          <img
+            class="top-logo"
+            src="images/logo.png"
+            alt="행정사"
+            onerror="this.hidden = true; this.nextElementSibling.hidden = false;"
+          >
+          <p class="top-logo-text" hidden>행정<span>사</span></p>
+        </a>
+        <div class="topbar-user">
+          <span id="topbar-name" class="topbar-name"></span>
+          <button id="logout-button" class="ghost-button topbar-logout" type="button">로그아웃</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="edit-wrap">
+      <h1 class="edit-title">내 정보 수정</h1>
+      <p class="edit-lead">팀원을 찾을 때 다른 학생에게 보여지는 정보예요</p>
+      <div id="edit-sections"></div>
+    </main>
+
+    <div class="edit-bar">
+      <div class="edit-bar-inner">
+        <button id="cancel-edit" class="ghost-button" type="button">취소</button>
+        <button id="save-edit" class="primary-button" type="button">저장하기</button>
+      </div>
+    </div>
+  </div>
+
+  <script src="data/students.js"></script>
+  <script src="data/options.js"></script>
+  <script src="js/profile-store.js"></script>
+  <script src="data/contests.js"></script>
+  <script src="js/home.js"></script>
+  <script src="js/login.js"></script>
+  <script src="js/cart.js"></script>
+  <script src="js/profile-edit.js"></script>
+</body>
+</html>
