@@ -1,6 +1,6 @@
 // 관리자 화면.
-// 공모전을 추가·삭제하고, 신고 관리는 아직 자리만 둔다.
-// 학생의 학번과 생년월일은 읽지도 보여 주지도 않는다.
+// 공모전을 추가·삭제하고, 신고 처리는 admin-report.js가 맡는다.
+// 학생의 학번과 생년월일은 화면에 넣지 않는다.
 
 let 고른구분 = "";
 let 고른키워드 = [];
@@ -24,7 +24,7 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 
 function 메뉴준비() {
-  document.querySelectorAll(".admin-nav-button").forEach(function (버튼) {
+  document.querySelectorAll(".admin-nav-button[data-panel]").forEach(function (버튼) {
     버튼.addEventListener("click", function () {
       메뉴전환(버튼.dataset.panel);
     });
@@ -41,7 +41,7 @@ function 메뉴준비() {
 }
 
 function 메뉴전환(이름) {
-  document.querySelectorAll(".admin-nav-button").forEach(function (버튼) {
+  document.querySelectorAll(".admin-nav-button[data-panel]").forEach(function (버튼) {
     if (버튼.dataset.panel === 이름) {
       버튼.setAttribute("aria-current", "page");
     } else {
@@ -52,6 +52,9 @@ function 메뉴전환(이름) {
   document.getElementById("panel-reports").hidden = 이름 !== "reports";
   if (이름 === "contests") {
     목록열기();
+  }
+  if (이름 === "reports" && typeof 신고관리새로고침 === "function") {
+    신고관리새로고침();
   }
 }
 

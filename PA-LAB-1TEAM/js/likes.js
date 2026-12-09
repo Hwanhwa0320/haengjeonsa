@@ -9,7 +9,7 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   찜목록그리기();
   window.addEventListener("storage", function (이벤트) {
-    if (이벤트.key === 찜저장키) {
+    if (이벤트.key === 찜저장키 || 이벤트.key === "행정사_정지") {
       찜목록그리기();
     }
   });
@@ -37,6 +37,10 @@ function 찜목록(학번) {
   });
 }
 
+function 보이는학생(공개아이디) {
+  return typeof 정지중인가 !== "function" || !정지중인가(공개아이디);
+}
+
 function 찜했나(학번, 공개아이디) {
   return 찜목록(학번).indexOf(공개아이디) !== -1;
 }
@@ -61,7 +65,7 @@ function 찜목록그리기() {
     return;
   }
   칸.textContent = "";
-  const 목록 = 찜목록(학생.학번).slice(0, 5);
+  const 목록 = 찜목록(학생.학번).filter(보이는학생).slice(0, 5);
   if (목록.length === 0) {
     const 없음 = document.createElement("p");
     없음.className = "like-empty";

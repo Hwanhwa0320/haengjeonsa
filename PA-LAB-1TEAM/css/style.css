@@ -1602,6 +1602,49 @@ body.cart-open {
   text-decoration: underline;
 }
 
+.chat-peer-name:disabled {
+  color: var(--color-text-sub);
+  cursor: default;
+  text-decoration: none;
+}
+
+.chat-window-tools {
+  position: relative;
+  display: flex;
+  flex: 0 0 auto;
+  align-items: center;
+}
+
+.chat-more {
+  width: 32px;
+  height: 32px;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-faint);
+  font-size: 20px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.chat-more-menu {
+  position: absolute;
+  top: 100%;
+  right: 0;
+  z-index: 2;
+  min-width: 120px;
+  padding: var(--space-1);
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  box-shadow: var(--shadow-card);
+}
+
+.chat-form textarea:disabled,
+.chat-send:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
 .like-card {
   padding: var(--space-2);
 }
@@ -2084,6 +2127,134 @@ body.cart-open {
   .admin-nav-button {
     flex: 1;
     text-align: center;
+  }
+}
+
+/* ----- 신고 ----- */
+
+.report-text {
+  display: inline-block;
+  margin-top: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text-faint);
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.profile-card > .report-text {
+  width: 100%;
+  text-align: center;
+}
+
+.chat-more-menu .report-text {
+  width: 100%;
+  margin: 0;
+  padding: var(--space-1);
+  text-align: left;
+}
+
+.report-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.report-card {
+  width: min(400px, 100%);
+  max-height: min(640px, 100%);
+  overflow: auto;
+  padding: var(--space-3);
+  background: var(--color-card);
+  border-radius: var(--radius-card);
+}
+
+.report-card h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 18px;
+}
+
+.report-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+}
+
+.report-form textarea {
+  width: 100%;
+  min-width: 0;
+  min-height: 96px;
+  padding: var(--space-2);
+  resize: vertical;
+}
+
+.report-pending {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text-sub);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.report-close {
+  width: 100%;
+}
+
+.report-tabs {
+  flex-basis: auto;
+  flex-direction: row;
+  width: 100%;
+  margin-bottom: var(--space-2);
+}
+
+.report-filters {
+  margin-bottom: var(--space-2);
+}
+
+.report-detail {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+  max-width: 720px;
+}
+
+.report-detail .info-table,
+.report-detail .detail-list,
+.report-actions {
+  width: 100%;
+}
+
+.report-actions {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-2);
+}
+
+#report-rows tr {
+  cursor: pointer;
+}
+
+.admin-table td,
+.report-detail dd {
+  word-break: break-word;
+}
+
+@media (max-width: 360px) {
+  .report-card {
+    padding: var(--space-2);
+  }
+
+  .report-tabs {
+    flex-direction: column;
   }
 }
 

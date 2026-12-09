@@ -21,6 +21,13 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   const 내프로필인가 = 대상.학번 === 나.학번;
+  if (!내프로필인가 && typeof 정지중인가 === "function" && 정지중인가(대상.공개아이디)) {
+    document.title = "행정사";
+    영역.appendChild(볼수없는프로필());
+    화면.hidden = false;
+    return;
+  }
+
   const 자료 = 카드자료(대상);
   document.title = (내프로필인가 ? "내 정보" : 자료.닉네임) + " | 행정사";
 
@@ -33,6 +40,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const 카드 = 프로필카드만들기(자료);
   if (!내프로필인가) {
     카드.appendChild(프로필버튼(나, 대상));
+    카드.appendChild(신고버튼(대상.공개아이디));
   }
   영역.appendChild(카드);
   화면.hidden = false;
@@ -102,6 +110,32 @@ function 프로필버튼(나, 대상) {
 function 찜버튼글(버튼, 켜짐) {
   버튼.textContent = 켜짐 ? "♥ 찜했어요" : "♡ 찜하기";
   버튼.setAttribute("aria-pressed", 켜짐 ? "true" : "false");
+}
+
+function 신고버튼(공개아이디) {
+  const 버튼 = document.createElement("button");
+  버튼.type = "button";
+  버튼.className = "report-text";
+  버튼.textContent = "신고하기";
+  버튼.addEventListener("click", function () {
+    if (typeof 신고창열기 === "function") {
+      신고창열기(공개아이디);
+    }
+  });
+  return 버튼;
+}
+
+function 볼수없는프로필() {
+  const 상자 = document.createElement("section");
+  상자.className = "profile-card profile-empty";
+  const 안내 = document.createElement("p");
+  안내.textContent = "볼 수 없는 프로필이에요";
+  const 버튼 = document.createElement("a");
+  버튼.className = "ghost-button profile-link";
+  버튼.href = "home.html";
+  버튼.textContent = "홈으로";
+  상자.append(안내, 버튼);
+  return 상자;
 }
 
 function 없는학생() {

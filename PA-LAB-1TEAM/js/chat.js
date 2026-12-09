@@ -36,7 +36,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   // 다른 창에서 대화가 저장되면 이 창의 목록과 열린 대화도 다시 그린다.
   window.addEventListener("storage", function (이벤트) {
-    if (이벤트.key !== 대화저장키) {
+    if (이벤트.key !== 대화저장키 && 이벤트.key !== "행정사_정지") {
       return;
     }
     if (열린대화아이디) {
@@ -57,7 +57,10 @@ function 채팅목록그리기() {
     return;
   }
   칸.textContent = "";
-  const 목록 = 내대화목록(학생.학번).slice(0, 5);
+  const 목록 = 내대화목록(학생.학번).filter(function (대화) {
+    const 상대 = 학생찾기(상대학번(대화, 학생.학번));
+    return 상대 && (typeof 정지중인가 !== "function" || !정지중인가(상대.공개아이디));
+  }).slice(0, 5);
   if (목록.length === 0) {
     const 없음 = document.createElement("p");
     없음.className = "chat-empty";
@@ -147,13 +150,49 @@ function 대화창준비() {
   입력중.textContent = "입력 중…";
   글.append(이름, 소속, 입력중);
 
+  const 도구 = document.createElement("div");
+  도구.className = "chat-window-tools";
+  const 더보기 = document.createElement("button");
+  더보기.type = "button";
+  더보기.className = "chat-more";
+  더보기.setAttribute("aria-label", "대화 메뉴");
+  더보기.setAttribute("aria-expanded", "false");
+  더보기.textContent = "⋯";
+  const 메뉴 = document.createElement("div");
+  메뉴.id = "chat-more-menu";
+  메뉴.className = "chat-more-menu";
+  메뉴.hidden = true;
+  const 신고 = document.createElement("button");
+  신고.type = "button";
+  신고.className = "report-text";
+  신고.textContent = "신고하기";
+  신고.addEventListener("click", function () {
+    메뉴.hidden = true;
+    더보기.setAttribute("aria-expanded", "false");
+    const 공개아이디 = 창.dataset.publicId || "";
+    if (공개아이디 && typeof 신고창열기 === "function") {
+      신고창열기(공개아이디);
+    }
+  });
+  메뉴.appendChild(신고);
+  더보기.addEventListener("click", function (이벤트) {
+    이벤트.stopPropagation();
+    const 열림 = 메뉴.hidden;
+    메뉴.hidden = !열림;
+    더보기.setAttribute("aria-expanded", 열림 ? "true" : "false");
+  });
+  document.addEventListener("click", function () {
+    메뉴.hidden = true;
+    더보기.setAttribute("aria-expanded", "false");
+  });
   const 닫기 = document.createElement("button");
   닫기.type = "button";
   닫기.className = "chat-close";
   닫기.setAttribute("aria-label", "대화 닫기");
   닫기.textContent = "×";
   닫기.addEventListener("click", 대화창닫기);
-  머리.append(글, 닫기);
+  도구.append(더보기, 메뉴, 닫기);
+  머리.append(글, 도구);
 
   const 안내 = document.createElement("p");
   안내.className = "chat-notice";
@@ -219,7 +258,10 @@ function 대화창열기(대화아이디) {
   창.hidden = false;
   대화내용그리기();
   채팅목록그리기();
-  document.getElementById("chat-input").focus();
+  const 입력 = document.getElementById("chat-input");
+  if (입력 && !입력.disabled) {
+    입력.focus();
+  }
 }
 
 function 대화창닫기() {
@@ -241,10 +283,17 @@ function 대화내용그리기() {
     return;
   }
   const 상대 = 학생찾기(상대학번(대화, 학생.학번));
+  const 정지 = 상대 && typeof 정지중인가 === "function" && 정지중인가(상대.공개아이디);
   const 이름버튼 = document.getElementById("chat-peer-name");
-  이름버튼.textContent = 상대 ? 상대.닉네임 : "학생";
-  이름버튼.dataset.publicId = 상대 && 상대.공개아이디 ? 상대.공개아이디 : "";
-  document.getElementById("chat-peer-meta").textContent = 상대 ? "행정학과 · " + 상대.학년 + "학년" : "행정학과";
+  const 창 = document.getElementById("chat-window");
+  if (창) {
+    창.dataset.publicId = 상대 && 상대.공개아이디 ? 상대.공개아이디 : "";
+  }
+  이름버튼.textContent = 정지 ? "이용이 제한된 학생" : (상대 ? 상대.닉네임 : "학생");
+  이름버튼.disabled = !!정지;
+  이름버튼.dataset.publicId = 정지 ? "" : (상대 && 상대.공개아이디 ? 상대.공개아이디 : "");
+  document.getElementById("chat-peer-meta").textContent = 정지 || !상대 ? "" : "행정학과 · " + 상대.학년 + "학년";
+  메시지잠금(!!정지);
 
   기록.textContent = "";
   let 이전날 = "";
@@ -288,7 +337,12 @@ function 보내기시도() {
     return;
   }
   const 내용 = 칸.value.trim();
-  if (!내용) {
+  if (!내용 || 칸.disabled) {
+    return;
+  }
+  const 대화 = 대화하나(열린대화아이디);
+  const 상대 = 대화 ? 학생찾기(상대학번(대화, 학생.학번)) : null;
+  if (상대 && typeof 정지중인가 === "function" && 정지중인가(상대.공개아이디)) {
     return;
   }
   칸.value = "";
@@ -298,8 +352,21 @@ function 보내기시도() {
   자동답장예약(열린대화아이디, 상대학번(대화하나(열린대화아이디), 학생.학번));
 }
 
-function 자동답장예약(대화아이디, 상대학번) {
-  if (!AUTO_REPLY || !상대학번) {
+function 메시지잠금(잠금) {
+  const 칸 = document.getElementById("chat-input");
+  const 버튼 = document.querySelector(".chat-send");
+  if (칸) {
+    칸.disabled = 잠금;
+    칸.placeholder = 잠금 ? "메시지를 보낼 수 없어요" : "메시지를 입력하세요";
+  }
+  if (버튼) {
+    버튼.disabled = 잠금;
+  }
+}
+
+function 자동답장예약(대화아이디, 상대학번값) {
+  const 상대 = 학생찾기(상대학번값);
+  if (!AUTO_REPLY || !상대학번값 || (상대 && typeof 정지중인가 === "function" && 정지중인가(상대.공개아이디))) {
     return;
   }
   const 기다림 = 1000 + Math.floor(Math.random() * 1000);
@@ -310,7 +377,7 @@ function 자동답장예약(대화아이디, 상대학번) {
     const 작성 = 2000 + Math.floor(Math.random() * 1000);
     const 두번째 = setTimeout(function () {
       const 문장 = 자동답장문장[Math.floor(Math.random() * 자동답장문장.length)];
-      메시지추가(대화아이디, 상대학번, 문장);
+      메시지추가(대화아이디, 상대학번값, 문장);
       if (열린대화아이디 === 대화아이디) {
         상대메시지읽음(대화아이디, 로그인한학생가져오기().학번);
         입력중표시(false);
@@ -381,7 +448,7 @@ function 학생고르기열기() {
   목록.textContent = "";
   const 명단 = (typeof 학생명단 === "undefined" ? [] : 학생명단)
     .filter(function (사람) {
-      return 사람.학번 !== 학생.학번;
+      return 사람.학번 !== 학생.학번 && (typeof 정지중인가 !== "function" || !정지중인가(사람.공개아이디));
     })
     .slice()
     .sort(function (가, 나) {
