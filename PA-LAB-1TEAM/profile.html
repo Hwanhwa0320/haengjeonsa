@@ -33,7 +33,7 @@
       <!-- 저장된 프로필이 있을 때만 스크립트가 보여 준다. -->
       <div id="profile-toolbar" class="profile-toolbar" hidden>
         <a class="ghost-button profile-link" href="home.html">홈으로</a>
-        <a class="primary-button profile-link" href="profile-edit.html">
+        <a id="profile-edit-link" class="primary-button profile-link" href="profile-edit.html">
           <svg viewBox="0 0 24 24" aria-hidden="true">
             <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path>
           </svg>
@@ -46,9 +46,12 @@
 
   <script src="data/students.js"></script>
   <script src="data/options.js"></script>
+  <script src="data/contests.js"></script>
+  <script src="js/contest-store.js"></script>
+  <script src="data/carts.js"></script>
   <script src="js/profile-store.js"></script>
   <script src="js/profile-card.js"></script>
-  <script src="data/contests.js"></script>
+  <script src="js/likes.js"></script>
   <script src="js/home.js"></script>
   <script src="js/login.js"></script>
   <script src="js/cart.js"></script>

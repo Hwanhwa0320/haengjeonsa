@@ -32,6 +32,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   document.getElementById("new-chat").addEventListener("click", 학생고르기열기);
   document.getElementById("reset-chat").addEventListener("click", 시연되돌리기);
+  주소로대화열기(학생);
 
   // 다른 창에서 대화가 저장되면 이 창의 목록과 열린 대화도 다시 그린다.
   window.addEventListener("storage", function (이벤트) {
@@ -126,9 +127,16 @@ function 대화창준비() {
   const 머리 = document.createElement("div");
   머리.className = "chat-window-head";
   const 글 = document.createElement("div");
-  const 이름 = document.createElement("p");
+  const 이름 = document.createElement("button");
+  이름.type = "button";
   이름.id = "chat-peer-name";
   이름.className = "chat-peer-name";
+  이름.addEventListener("click", function () {
+    const 공개아이디 = 이름.dataset.publicId;
+    if (공개아이디) {
+      window.location.href = "profile.html?id=" + encodeURIComponent(공개아이디);
+    }
+  });
   const 소속 = document.createElement("p");
   소속.id = "chat-peer-meta";
   소속.className = "chat-peer-meta";
@@ -181,6 +189,20 @@ function 대화창준비() {
   document.body.appendChild(창);
 }
 
+// home.html?chat=u03 처럼 공개아이디가 있으면 그 학생과의 대화창을 연다.
+function 주소로대화열기(학생) {
+  const 공개아이디 = new URLSearchParams(window.location.search).get("chat");
+  if (!공개아이디 || typeof 공개아이디로찾기 !== "function") {
+    return;
+  }
+  const 상대 = 공개아이디로찾기(공개아이디);
+  if (!상대 || 상대.학번 === 학생.학번) {
+    return;
+  }
+  const 대화 = 대화열거나만들기(학생.학번, 상대.학번);
+  대화창열기(대화.id);
+}
+
 function 대화창열기(대화아이디) {
   const 학생 = 로그인한학생가져오기();
   if (!학생) {
@@ -219,7 +241,9 @@ function 대화내용그리기() {
     return;
   }
   const 상대 = 학생찾기(상대학번(대화, 학생.학번));
-  document.getElementById("chat-peer-name").textContent = 상대 ? 상대.닉네임 : "학생";
+  const 이름버튼 = document.getElementById("chat-peer-name");
+  이름버튼.textContent = 상대 ? 상대.닉네임 : "학생";
+  이름버튼.dataset.publicId = 상대 && 상대.공개아이디 ? 상대.공개아이디 : "";
   document.getElementById("chat-peer-meta").textContent = 상대 ? "행정학과 · " + 상대.학년 + "학년" : "행정학과";
 
   기록.textContent = "";

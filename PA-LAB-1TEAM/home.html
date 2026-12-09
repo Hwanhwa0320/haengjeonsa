@@ -54,6 +54,12 @@
         <div class="profile-extra"></div>
       </aside>
 
+      <!-- 내가 찜한 학생만 보여 준다. 내용은 likes.js가 채운다. -->
+      <section class="like-card" aria-labelledby="like-title">
+        <h2 id="like-title">찜한 학생</h2>
+        <div id="like-list"></div>
+      </section>
+
       <!-- 프로필 카드 아래 최근 대화. 내용은 chat.js가 채운다. -->
       <section class="chat-card" aria-labelledby="chat-title">
         <div class="chat-card-head">
@@ -78,22 +84,41 @@
               id="program-search"
               class="search-input"
               type="search"
-              placeholder="공모전 이름으로 검색"
-              aria-label="공모전 이름으로 검색"
+              placeholder="이름, 키워드, 소개로 검색"
+              aria-label="공모전 이름, 키워드, 한 줄 소개로 검색"
               autocomplete="off"
             >
           </div>
+          <!-- 상태, 교내·교외, 키워드, 마감 임박. 칩은 home.js가 채운다. -->
+          <div id="contest-filters" class="filter-row"></div>
         </div>
-        <p id="empty-message" class="empty-message" hidden>검색 결과가 없습니다</p>
+        <div id="empty-message" class="empty-message" hidden>
+          <p>조건에 맞는 공모전이 없어요</p>
+          <button id="reset-filters" class="ghost-button" type="button">조건 초기화</button>
+        </div>
         <div id="contest-grid" class="contest-grid"></div>
       </section>
+    </div>
+
+    <!-- 학생마다 한 번만. 확인 기록은 home.js가 학번별로 저장한다. -->
+    <div id="ai-notice" class="ai-notice" hidden>
+      <div class="ai-notice-card" role="dialog" aria-modal="true" aria-labelledby="ai-notice-title">
+        <h2 id="ai-notice-title">행정사는 AI를 사용해요</h2>
+        <p>팀원 추천에 AI가 사용돼요. 추천에는 프로필에 적은 강점·활동 시간대·성격 등이 쓰여요.</p>
+        <p>추천은 참고용이며, 자동으로 팀에 넣지 않아요.</p>
+        <button id="ai-notice-ok" class="primary-button" type="button">확인했어요</button>
+      </div>
     </div>
   </div>
 
   <!-- 공고 목록과 화면 채우기를 먼저 읽고, 마지막에 로그인 확인을 한다 -->
   <script src="data/students.js"></script>
   <script src="data/contests.js"></script>
+  <script src="js/contest-store.js"></script>
   <script src="data/chats.js"></script>
+  <script src="data/carts.js"></script>
+  <script src="js/profile-store.js"></script>
+  <script src="js/likes.js"></script>
   <script src="js/home.js"></script>
   <script src="js/chat-store.js"></script>
   <script src="js/login.js"></script>

@@ -14,6 +14,7 @@ function 프로필카드만들기(자료) {
   카드.appendChild(AI구역(자료.AI));
   카드.appendChild(태그구역("관심 분야", 자료.관심분야, "tag-purple"));
   카드.appendChild(태그구역("활동 목적", 자료.활동목적, "tag-gray"));
+  카드.appendChild(태그구역("준비 중인 공모전", 자료.준비공모전, "tag-gray"));
   return 카드;
 }
 

@@ -156,6 +156,7 @@
 .edit-card,
 .profile-card,
 .chat-card,
+.like-card,
 .empty-message {
   background: var(--color-card);
   border: 1px solid var(--color-line);
@@ -286,6 +287,53 @@
   margin-bottom: var(--space-2);
 }
 
+/* 필터는 한 줄. 휴대폰에서 넘치면 옆으로 민다. */
+.filter-row,
+.filter-group {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+}
+
+.filter-row {
+  flex-wrap: wrap;
+  margin-top: var(--space-1);
+}
+
+.filter-group {
+  flex-wrap: wrap;
+}
+
+.filter-chip {
+  flex: 0 0 auto;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  cursor: pointer;
+}
+
+.filter-chip[aria-pressed="true"] {
+  border-color: var(--color-main);
+  background: var(--color-main);
+  color: var(--color-card);
+}
+
+@media (max-width: 360px) {
+  .filter-row {
+    flex-wrap: nowrap;
+    overflow-x: auto;
+    padding-bottom: var(--space-1);
+  }
+
+  .filter-group {
+    flex-wrap: nowrap;
+  }
+}
+
 .search-field {
   position: relative;
 }
@@ -310,6 +358,14 @@
   padding: var(--space-2);
   color: var(--color-text-sub);
   text-align: center;
+}
+
+.empty-message p {
+  margin: 0 0 var(--space-2);
+}
+
+.empty-message .ghost-button {
+  min-width: 160px;
 }
 
 .contest-grid {
@@ -452,6 +508,62 @@ a.contest-card {
   color: var(--color-text-sub);
   font-size: 13px;
   line-height: 1.5;
+}
+
+.contest-scope {
+  color: var(--color-text-sub);
+  font-size: 12px;
+}
+
+.contest-keywords {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.keyword-tag {
+  padding: 4px var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text-sub);
+  font-size: 12px;
+  line-height: 1.4;
+}
+
+/* 홈에 처음 들어오면 한 번만 보여 주는 AI 안내 */
+.ai-notice {
+  position: fixed;
+  inset: 0;
+  z-index: 9;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.ai-notice-card {
+  width: min(400px, 100%);
+  padding: var(--space-3);
+  background: var(--color-card);
+  border-radius: var(--radius-card);
+}
+
+.ai-notice-card h2 {
+  margin: 0 0 var(--space-2);
+  font-size: 20px;
+  font-weight: 700;
+}
+
+.ai-notice-card p {
+  margin: 0 0 var(--space-2);
+  color: var(--color-text);
+  font-size: 15px;
+  line-height: 1.5;
+}
+
+.ai-notice-card .primary-button {
+  width: 100%;
 }
 
 .contest-people {
@@ -1475,8 +1587,70 @@ body.cart-open {
 
 .chat-peer-name {
   margin: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
   font-size: 16px;
   font-weight: 700;
+  text-align: left;
+  cursor: pointer;
+}
+
+.chat-peer-name:hover {
+  text-decoration: underline;
+}
+
+.like-card {
+  padding: var(--space-2);
+}
+
+.like-card h2 {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.like-row {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-1) 0;
+  color: inherit;
+  text-decoration: none;
+}
+
+.like-name {
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.like-intro,
+.like-empty {
+  overflow: hidden;
+  color: var(--color-text-sub);
+  font-size: 13px;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.like-empty {
+  margin: var(--space-2) 0;
+}
+
+.profile-actions {
+  display: flex;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+
+.profile-actions .primary-button,
+.profile-actions .ghost-button {
+  flex: 1 1 0;
 }
 
 .chat-peer-meta,
@@ -1629,5 +1803,310 @@ body.cart-open {
     max-height: none;
     height: 100%;
     border-radius: 0;
+  }
+}
+
+/* ----- 로그인 탭. 학생 / 관리자 ----- */
+
+.role-switch {
+  display: flex;
+  width: 100%;
+  margin-bottom: var(--space-2);
+  padding: 4px;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+}
+
+.role-switch button {
+  flex: 1;
+  min-height: 40px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-sub);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.role-switch button[aria-selected="true"] {
+  background: var(--color-main);
+  color: var(--color-card);
+}
+
+/* ----- 관리자 화면 ----- */
+
+.topbar-brand {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+  min-width: 0;
+}
+
+.admin-badge {
+  flex: 0 0 auto;
+  margin: 0;
+  padding: 4px 12px;
+  border-radius: var(--radius-pill);
+  background: var(--color-main);
+  color: var(--color-card);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.admin-body {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--space-2);
+  width: min(var(--page-width), calc(100% - 32px));
+  margin: 0 auto;
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.admin-nav {
+  display: flex;
+  flex: 0 0 200px;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.admin-nav-button {
+  min-height: 44px;
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  cursor: pointer;
+}
+
+.admin-nav-button[aria-current="page"] {
+  border-color: var(--color-main);
+  background: var(--color-main);
+  color: var(--color-card);
+}
+
+.admin-main {
+  flex: 1;
+  min-width: 0;
+}
+
+.admin-title {
+  margin: 0;
+  font-size: 22px;
+  font-weight: 700;
+  letter-spacing: -0.03em;
+}
+
+.admin-toolbar {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  margin-bottom: var(--space-2);
+}
+
+.admin-table-wrap {
+  overflow-x: auto;
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.admin-table {
+  width: 100%;
+  min-width: 720px;
+  border-collapse: collapse;
+}
+
+.admin-table th,
+.admin-table td {
+  padding: var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+  text-align: left;
+  vertical-align: middle;
+  font-size: 14px;
+  line-height: 1.45;
+}
+
+.admin-table th {
+  background: var(--color-bg);
+  color: var(--color-text-sub);
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-table tr:last-child td {
+  border-bottom: 0;
+}
+
+.admin-delete {
+  min-height: 32px;
+  padding: 4px 12px;
+  font-size: 13px;
+  white-space: nowrap;
+}
+
+.admin-form {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-2);
+  max-width: 720px;
+  padding: var(--space-3);
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  box-shadow: var(--shadow-card);
+}
+
+.admin-section-title {
+  margin: var(--space-1) 0 0;
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.admin-form .field {
+  min-width: 0;
+}
+
+.admin-form input,
+.admin-form textarea {
+  width: 100%;
+  max-width: 100%;
+  min-width: 0;
+}
+
+.admin-form textarea {
+  min-height: 96px;
+  padding: var(--space-2);
+  resize: vertical;
+}
+
+.admin-form input[type="datetime-local"] {
+  height: 48px;
+  padding: 0 var(--space-1);
+}
+
+.admin-form input[type="file"] {
+  height: auto;
+  padding: var(--space-1) 0;
+  border: 0;
+  background: transparent;
+}
+
+.admin-form input[aria-invalid="true"],
+.admin-form textarea[aria-invalid="true"] {
+  border-color: var(--color-point);
+}
+
+.req {
+  margin-left: 4px;
+  color: var(--color-point);
+  font-size: 12px;
+  font-weight: 600;
+}
+
+.field-hint {
+  margin: 0;
+  color: var(--color-text-sub);
+  font-size: 13px;
+  line-height: 1.45;
+}
+
+.choice-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+}
+
+.keyword-add {
+  display: flex;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.keyword-add input {
+  flex: 1;
+  min-width: 0;
+}
+
+.keyword-add .ghost-button {
+  flex: 0 0 auto;
+}
+
+.poster-preview img {
+  display: block;
+  width: min(240px, 100%);
+  height: auto;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+}
+
+.admin-small {
+  width: fit-content;
+  min-height: 36px;
+}
+
+.admin-form-actions {
+  display: flex;
+  gap: var(--space-1);
+}
+
+.admin-form-actions .primary-button,
+.admin-form-actions .ghost-button {
+  flex: 1;
+}
+
+.detail-poster .contest-image-fallback {
+  width: 100%;
+}
+
+@media (max-width: 720px) {
+  .admin-body {
+    flex-direction: column;
+  }
+
+  .admin-nav {
+    flex-basis: auto;
+    flex-direction: row;
+    width: 100%;
+  }
+
+  .admin-nav-button {
+    flex: 1;
+    text-align: center;
+  }
+}
+
+@media (max-width: 360px) {
+  .admin-badge {
+    padding: 4px 8px;
+    font-size: 12px;
+  }
+
+  .admin-body {
+    width: calc(100% - 16px);
+  }
+
+  .admin-toolbar {
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .admin-form {
+    padding: var(--space-2);
+  }
+
+  .admin-title {
+    font-size: 18px;
   }
 }

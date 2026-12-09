@@ -16,37 +16,220 @@ function 접수상태(공모전, 지금) {
   return "접수 중";
 }
 
+// 학생별로 "확인했어요"를 남긴다. 학번은 화면에 보이지 않는다.
+const AI고지저장키 = "행정사_AI고지";
+
+// 검색어, 상태, 교내·교외, 키워드, 마감 임박을 한꺼번에 기억한다.
+const 필터상태 = {
+  상태: "전체",
+  구분: "전체",
+  키워드: [],
+  임박: false
+};
+
 function 메인화면채우기(학생) {
   document.getElementById("nickname").textContent = 학생.닉네임;
   document.getElementById("grade").textContent = "행정학과 · " + 학생.학년 + "학년";
   공모전카드그리기();
-  프로그램검색준비();
+  필터준비();
+  AI고지준비(학생);
   수정화면연결();
 }
 
-// 프로그램명에 검색어가 들어간 카드만 남긴다. 앞뒤 공백은 빼고 비교한다.
-function 프로그램검색준비() {
-  const 입력칸 = document.getElementById("program-search");
-  입력칸.addEventListener("input", function () {
-    프로그램검색적용(입력칸.value);
+// 처음 홈에 들어온 학생에게만 안내창을 연다.
+function AI고지준비(학생) {
+  const 창 = document.getElementById("ai-notice");
+  const 버튼 = document.getElementById("ai-notice-ok");
+  if (!창 || !버튼 || !학생) {
+    return;
+  }
+  if (AI고지했나(학생.학번)) {
+    return;
+  }
+  창.hidden = false;
+  버튼.addEventListener("click", function () {
+    AI고지남기기(학생.학번);
+    창.hidden = true;
   });
+  // 홈이 보인 뒤에 버튼을 집어야 키보드로 바로 닫을 수 있다.
+  setTimeout(function () {
+    버튼.focus();
+  }, 0);
 }
 
-function 프로그램검색적용(입력값) {
-  const 검색어 = 입력값.trim();
-  const 카드목록 = document.querySelectorAll(".contest-card");
+function AI고지기록() {
+  try {
+    return JSON.parse(localStorage.getItem(AI고지저장키) || "{}");
+  } catch (오류) {
+    return {};
+  }
+}
+
+function AI고지했나(학번) {
+  return !!AI고지기록()[학번];
+}
+
+function AI고지남기기(학번) {
+  const 기록 = AI고지기록();
+  기록[학번] = true;
+  localStorage.setItem(AI고지저장키, JSON.stringify(기록));
+}
+
+// 상태·구분·키워드 칩을 만들고, 검색과 초기화에 연결한다.
+function 필터준비() {
+  const 줄 = document.getElementById("contest-filters");
+  const 입력칸 = document.getElementById("program-search");
+  const 초기화 = document.getElementById("reset-filters");
+  if (!줄 || !입력칸) {
+    return;
+  }
+
+  줄.append(
+    필터묶음("상태", ["전체", "접수 중", "접수 예정", "마감"], function (값) {
+      필터상태.상태 = 값;
+    }),
+    필터묶음("구분", ["전체", "교내", "교외"], function (값) {
+      필터상태.구분 = 값;
+    }),
+    키워드묶음(),
+    임박칩()
+  );
+
+  입력칸.addEventListener("input", 필터적용);
+  if (초기화) {
+    초기화.addEventListener("click", 필터초기화);
+  }
+  필터적용();
+}
+
+// 한 그룹에서는 하나만 고른다. 같은 칩을 다시 누르면 전체로 돌아간다.
+function 필터묶음(이름, 항목들, 고르기) {
+  const 묶음 = document.createElement("div");
+  묶음.className = "filter-group";
+  묶음.setAttribute("role", "group");
+  묶음.setAttribute("aria-label", 이름);
+
+  항목들.forEach(function (항목) {
+    const 칩 = 필터칩(항목, 항목 === "전체");
+    칩.addEventListener("click", function () {
+      const 다음 = 칩.getAttribute("aria-pressed") === "true" && 항목 !== "전체" ? "전체" : 항목;
+      묶음.querySelectorAll(".filter-chip").forEach(function (다른칩) {
+        다른칩.setAttribute("aria-pressed", 다른칩.textContent === 다음 ? "true" : "false");
+      });
+      고르기(다음);
+      필터적용();
+    });
+    묶음.appendChild(칩);
+  });
+  return 묶음;
+}
+
+// 공고에 들어 있는 키워드를 한 번씩만 칩으로 만든다. 여러 개 선택할 수 있다.
+function 키워드묶음() {
+  const 묶음 = document.createElement("div");
+  묶음.className = "filter-group";
+  묶음.setAttribute("role", "group");
+  묶음.setAttribute("aria-label", "키워드");
+
+  const 본적 = {};
+  보이는공모전목록().forEach(function (공모전) {
+    (공모전.키워드 || []).forEach(function (키워드) {
+      if (본적[키워드]) {
+        return;
+      }
+      본적[키워드] = true;
+      const 칩 = 필터칩(키워드, false);
+      칩.addEventListener("click", function () {
+        const 켜짐 = 칩.getAttribute("aria-pressed") !== "true";
+        칩.setAttribute("aria-pressed", 켜짐 ? "true" : "false");
+        if (켜짐) {
+          필터상태.키워드.push(키워드);
+        } else {
+          필터상태.키워드 = 필터상태.키워드.filter(function (고른말) {
+            return 고른말 !== 키워드;
+          });
+        }
+        필터적용();
+      });
+      묶음.appendChild(칩);
+    });
+  });
+  return 묶음;
+}
+
+function 임박칩() {
+  const 칩 = 필터칩("마감 7일 이내", false);
+  칩.addEventListener("click", function () {
+    필터상태.임박 = !필터상태.임박;
+    칩.setAttribute("aria-pressed", 필터상태.임박 ? "true" : "false");
+    필터적용();
+  });
+  return 칩;
+}
+
+function 필터칩(글, 켜짐) {
+  const 칩 = document.createElement("button");
+  칩.type = "button";
+  칩.className = "filter-chip";
+  칩.textContent = 글;
+  칩.setAttribute("aria-pressed", 켜짐 ? "true" : "false");
+  return 칩;
+}
+
+function 필터초기화() {
+  필터상태.상태 = "전체";
+  필터상태.구분 = "전체";
+  필터상태.키워드 = [];
+  필터상태.임박 = false;
+  const 입력칸 = document.getElementById("program-search");
+  if (입력칸) {
+    입력칸.value = "";
+  }
+  document.querySelectorAll("#contest-filters .filter-chip").forEach(function (칩) {
+    const 그룹 = 칩.parentElement.getAttribute("aria-label");
+    const 기본 = (그룹 === "상태" || 그룹 === "구분") && 칩.textContent === "전체";
+    칩.setAttribute("aria-pressed", 기본 ? "true" : "false");
+  });
+  필터적용();
+}
+
+// 검색어, 상태, 구분, 고른 키워드, 마감 임박을 모두 만족하는 카드만 남긴다.
+function 필터적용() {
+  const 입력칸 = document.getElementById("program-search");
+  const 검색어 = 입력칸 ? 입력칸.value.trim() : "";
+  const 지금 = new Date();
   let 보이는수 = 0;
 
-  카드목록.forEach(function (카드) {
-    const 프로그램명 = 카드.querySelector(".contest-name").textContent;
-    const 포함됨 = 검색어 === "" || 프로그램명.includes(검색어);
-    카드.hidden = !포함됨;
-    if (포함됨) {
+  document.querySelectorAll(".contest-card").forEach(function (카드) {
+    const 검색본문 = 카드.dataset.search || "";
+    const 키워드 = (카드.dataset.keywords || "").split("\n").filter(Boolean);
+    const 검색됨 = 검색어 === "" || 검색본문.indexOf(검색어) !== -1;
+    const 상태됨 = 필터상태.상태 === "전체" || 카드.dataset.status === 필터상태.상태;
+    const 구분됨 = 필터상태.구분 === "전체" || 카드.dataset.kind === 필터상태.구분;
+    const 키워드됨 = 필터상태.키워드.every(function (고른말) {
+      return 키워드.indexOf(고른말) !== -1;
+    });
+    const 임박됨 = !필터상태.임박 || 마감임박(카드.dataset.deadline, 지금);
+    const 보임 = 검색됨 && 상태됨 && 구분됨 && 키워드됨 && 임박됨;
+    카드.hidden = !보임;
+    if (보임) {
       보이는수 += 1;
     }
   });
 
   document.getElementById("empty-message").hidden = 보이는수 !== 0;
+}
+
+// 아직 마감 전이고, 마감일이 오늘부터 7일 안이면 참이다.
+function 마감임박(마감글, 지금) {
+  const 마감 = new Date(마감글);
+  if (!마감글 || 지금 > 마감) {
+    return false;
+  }
+  const 오늘 = new Date(지금.getFullYear(), 지금.getMonth(), 지금.getDate());
+  const 마감일 = new Date(마감.getFullYear(), 마감.getMonth(), 마감.getDate());
+  const 차이 = Math.round((마감일.getTime() - 오늘.getTime()) / 86400000);
+  return 차이 >= 0 && 차이 <= 7;
 }
 
 // 접수 중은 마감이 가까운 순, 그다음 접수 예정, 마지막에 마감.
@@ -73,7 +256,7 @@ function 공모전정렬(목록, 지금) {
 // 정렬된 순서로 카드를 만든다. 카드를 누르면 상세 화면으로 이동한다.
 function 공모전카드그리기() {
   const 격자 = document.getElementById("contest-grid");
-  const 목록 = typeof 공모전목록 === "undefined" ? [] : 공모전목록;
+  const 목록 = 보이는공모전목록();
   const 지금 = new Date();
 
   공모전정렬(목록, 지금).forEach(function (공모전) {
@@ -86,6 +269,12 @@ function 공모전카드만들기(공모전, 지금) {
   const 카드 = document.createElement("a");
   카드.className = "contest-card " + 상태클래스(상태);
   카드.href = "contest.html?id=" + (공모전.id || "");
+  const 키워드 = 공모전.키워드 || [];
+  카드.dataset.status = 상태;
+  카드.dataset.kind = 공모전.구분 || "";
+  카드.dataset.deadline = 공모전.마감 || "";
+  카드.dataset.keywords = 키워드.join("\n");
+  카드.dataset.search = [공모전.이름, 키워드.join(" "), 공모전.한줄소개 || ""].join("\n");
 
   카드.appendChild(공모전이미지(공모전));
 
@@ -98,6 +287,11 @@ function 공모전카드만들기(공모전, 지금) {
   상태글.className = "contest-status " + 상태클래스(상태);
   상태글.textContent = 상태;
   상태줄.appendChild(상태글);
+
+  const 구분 = document.createElement("span");
+  구분.className = "contest-scope";
+  구분.textContent = 공모전.구분 || "";
+  상태줄.appendChild(구분);
 
   // 접수 중인 공고만, 마감일까지 남은 날을 옆에 붙인다.
   if (상태 === "접수 중") {
@@ -115,11 +309,20 @@ function 공모전카드만들기(공모전, 지금) {
   기간.className = "contest-period";
   기간.textContent = 기간한줄(공모전, 상태, 지금);
 
+  const 키워드줄 = document.createElement("div");
+  키워드줄.className = "contest-keywords";
+  키워드.slice(0, 3).forEach(function (말) {
+    const 태그 = document.createElement("span");
+    태그.className = "keyword-tag";
+    태그.textContent = 말;
+    키워드줄.appendChild(태그);
+  });
+
   const 인원 = document.createElement("p");
   인원.className = "contest-people";
   인원.textContent = 인원글(공모전.인원);
 
-  본문.append(상태줄, 이름, 기간, 인원);
+  본문.append(상태줄, 이름, 기간, 키워드줄, 인원);
   카드.appendChild(본문);
   return 카드;
 }
@@ -178,6 +381,11 @@ function 상태클래스(상태) {
 // 포스터 전체는 앞에 두고, 남는 칸은 같은 그림을 흐리게 깔아 채운다.
 // 그림이 없으면 회색 안내 칸으로 바꾼다.
 function 공모전이미지(공모전) {
+  // 포스터를 올리지 않은 공모전은 회색 안내 칸만 둔다.
+  if (!공모전.이미지) {
+    return 이미지준비중칸();
+  }
+
   const 틀 = document.createElement("div");
   틀.className = "contest-visual";
 
@@ -190,10 +398,7 @@ function 공모전이미지(공모전) {
   그림.className = "contest-image";
   그림.alt = "";
   그림.addEventListener("error", function () {
-    const 안내 = document.createElement("div");
-    안내.className = "contest-image-fallback";
-    안내.textContent = "이미지 준비 중";
-    틀.replaceWith(안내);
+    틀.replaceWith(이미지준비중칸());
   });
   흐림.addEventListener("error", function () {
     흐림.remove();
@@ -203,6 +408,13 @@ function 공모전이미지(공모전) {
   그림.src = 공모전.이미지;
   틀.append(흐림, 그림);
   return 틀;
+}
+
+function 이미지준비중칸() {
+  const 안내 = document.createElement("div");
+  안내.className = "contest-image-fallback";
+  안내.textContent = "이미지 준비 중";
+  return 안내;
 }
 
 // 연필 버튼을 누르면 내 정보 수정 화면으로 이동한다.

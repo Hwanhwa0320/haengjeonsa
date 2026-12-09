@@ -251,7 +251,7 @@ function 정렬된목록() {
 }
 
 function 공모전찾기(아이디) {
-  const 목록 = typeof 공모전목록 === "undefined" ? [] : 공모전목록;
+  const 목록 = 보이는공모전목록();
   return 목록.find(function (공모전) {
     return 공모전.id === 아이디;
   }) || null;
@@ -313,6 +313,24 @@ function 장바구니전체() {
   } catch (오류) {
     return {};
   }
+}
+
+// 직접 저장한 목록이 있으면 그걸 쓰고, 없으면 data/carts.js의 시연 목록을 쓴다.
+// 화면의 내 장바구니는 내목록()만 보므로, 다른 학생이 담은 공고는 나오지 않는다.
+function 담긴공모전(학번) {
+  const 전체 = 장바구니전체();
+  if (Object.prototype.hasOwnProperty.call(전체, 학번)) {
+    const 저장 = 전체[학번];
+    return Array.isArray(저장) ? 저장.filter(function (아이디) {
+      return typeof 아이디 === "string" && 아이디;
+    }) : [];
+  }
+  const 명단 = typeof 학생명단 === "undefined" ? [] : 학생명단;
+  const 사람 = 명단.find(function (학생) {
+    return 학생.학번 === 학번;
+  });
+  const 시드 = 사람 && typeof 가짜장바구니 !== "undefined" ? 가짜장바구니[사람.공개아이디] : null;
+  return Array.isArray(시드) ? 시드.slice() : [];
 }
 
 function 내목록() {

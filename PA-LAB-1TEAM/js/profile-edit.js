@@ -6,14 +6,17 @@ let 현재학생 = null;
 let 고른시간 = {};
 
 document.addEventListener("DOMContentLoaded", function () {
-  현재학생 = 로그인한학생가져오기();
-  if (!현재학생) {
-    window.location.replace("index.html");
+  if (!학생화면지키기()) {
     return;
   }
+  현재학생 = 로그인한학생가져오기();
 
-  const 저장본 = 내프로필(현재학생.학번);
-  const 프로필 = 저장본 ? Object.assign(빈프로필(현재학생.닉네임), 저장본) : 빈프로필(현재학생.닉네임);
+  const 명단학생 = (typeof 학생명단 === "undefined" ? [] : 학생명단).find(function (사람) {
+    return 사람.학번 === 현재학생.학번;
+  });
+  const 프로필 = 명단학생 && typeof 프로필원본 === "function"
+    ? 프로필원본(명단학생)
+    : Object.assign(빈프로필(현재학생.닉네임), 내프로필(현재학생.학번) || {});
   고른시간 = 프로필.시간 && typeof 프로필.시간 === "object" ? 프로필.시간 : {};
 
   const 영역 = document.getElementById("edit-sections");
@@ -45,13 +48,42 @@ document.addEventListener("DOMContentLoaded", function () {
       설명: "이번 활동으로 이루고 싶은 것을 골라 주세요.",
       목록: 내정보선택지.활동목적,
       선택됨: 프로필.활동목적
-    })
+    }),
+    준비공모전카드(프로필)
   );
 
   document.getElementById("cancel-edit").addEventListener("click", 취소하기);
   document.getElementById("save-edit").addEventListener("click", 저장하기);
   document.getElementById("edit-page").hidden = false;
 });
+
+// 지금 준비 중인 공모전. 고르지 않아도 저장할 수 있다.
+function 준비공모전카드(프로필) {
+  const 카드 = 카드틀(
+    "8",
+    "지금 준비 중인 공모전",
+    "함께 준비 중인 공모전을 골라 주세요. 선택하지 않아도 됩니다."
+  );
+  const 묶음 = document.createElement("div");
+  묶음.id = "preparing-pills";
+  묶음.className = "pill-list pill-scope";
+  const 고름 = 프로필.준비공모전 || [];
+  보이는공모전목록().forEach(function (공고) {
+    const 버튼 = document.createElement("button");
+    버튼.type = "button";
+    버튼.className = "pill";
+    버튼.dataset.value = 공고.id;
+    버튼.textContent = 공고.이름;
+    버튼.setAttribute("aria-pressed", 고름.indexOf(공고.id) !== -1 ? "true" : "false");
+    버튼.addEventListener("click", function () {
+      const 켜짐 = 버튼.getAttribute("aria-pressed") !== "true";
+      버튼.setAttribute("aria-pressed", 켜짐 ? "true" : "false");
+    });
+    묶음.appendChild(버튼);
+  });
+  카드.appendChild(묶음);
+  return 카드;
+}
 
 function 취소하기() {
   if (window.history.length > 1) {
@@ -566,7 +598,8 @@ function 저장하기() {
     연락스타일: 눌린값(document.getElementById("contact-style-pills")),
     AI: AI목록,
     관심분야: 카드안선택("6. 관심 분야"),
-    활동목적: 카드안선택("7. 활동 목적")
+    활동목적: 카드안선택("7. 활동 목적"),
+    준비공모전: 눌린값(document.getElementById("preparing-pills"))
   };
 
   프로필저장하기(현재학생.학번, 프로필);

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>관리자 | 행정사</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <!-- 관리자 확인 전에는 숨긴다. 학생 학번·생년월일은 이 화면에 두지 않는다. -->
+  <div id="admin-page" class="app" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-brand">
+          <a class="top-logo-link" href="admin.html">
+            <img
+              class="top-logo home-logo"
+              src="images/logosquare.png"
+              alt="행정사"
+              onerror="this.hidden = true; this.nextElementSibling.hidden = false;"
+            >
+            <p class="top-logo-text" hidden>행정<span>사</span></p>
+          </a>
+          <p class="admin-badge">관리자 모드</p>
+        </div>
+        <button id="logout-button" class="ghost-button topbar-logout" type="button">로그아웃</button>
+      </div>
+    </header>
+
+    <div class="admin-body">
+      <nav class="admin-nav" aria-label="관리자 메뉴">
+        <button class="admin-nav-button" type="button" data-panel="contests" aria-current="page">공모전 관리</button>
+        <button class="admin-nav-button" type="button" data-panel="reports">신고 관리</button>
+      </nav>
+
+      <div class="admin-main">
+        <section id="panel-contests">
+          <div id="contest-list-view">
+            <div class="admin-toolbar">
+              <h1 class="admin-title">공모전 관리</h1>
+              <button id="add-contest" class="primary-button" type="button">공모전 추가</button>
+            </div>
+            <div class="admin-table-wrap">
+              <table class="admin-table">
+                <thead>
+                  <tr>
+                    <th>공모전 이름</th>
+                    <th>구분</th>
+                    <th>접수 기간</th>
+                    <th>상태</th>
+                    <th>등록 방식</th>
+                    <th></th>
+                  </tr>
+                </thead>
+                <tbody id="contest-admin-rows"></tbody>
+              </table>
+            </div>
+          </div>
+
+          <div id="contest-form-view" hidden>
+            <div class="admin-toolbar">
+              <h1 class="admin-title">공모전 추가</h1>
+            </div>
+            <form id="contest-form" class="admin-form" novalidate>
+              <div class="field" id="field-name">
+                <label for="contest-name">공모전 이름 <span class="req">필수</span></label>
+                <input id="contest-name" type="text" maxlength="80" autocomplete="off">
+                <p class="field-error" hidden></p>
+              </div>
+
+              <div class="field" id="field-start">
+                <label for="contest-start">접수 시작 일시 <span class="req">필수</span></label>
+                <input id="contest-start" type="datetime-local">
+                <p class="field-error" hidden></p>
+              </div>
+
+              <div class="field" id="field-end">
+                <label for="contest-end">접수 마감 일시 <span class="req">필수</span></label>
+                <input id="contest-end" type="datetime-local">
+                <p class="field-error" hidden></p>
+              </div>
+
+              <div class="field" id="field-scope">
+                <span id="scope-label">교내/교외 <span class="req">필수</span></span>
+                <div class="choice-row" role="radiogroup" aria-labelledby="scope-label">
+                  <button class="filter-chip" type="button" data-scope="교내" aria-pressed="false">교내</button>
+                  <button class="filter-chip" type="button" data-scope="교외" aria-pressed="false">교외</button>
+                </div>
+                <p class="field-error" hidden></p>
+              </div>
+
+              <h2 class="admin-section-title">선택 항목</h2>
+
+              <div class="field" id="field-poster">
+                <label for="poster-file">포스터 이미지</label>
+                <input id="poster-file" type="file" accept="image/*">
+                <p class="field-hint">가로는 800px 이하로 줄여 저장해요. 올리지 않으면 학생 화면에 "이미지 준비 중"으로 보여요.</p>
+                <div id="poster-preview" class="poster-preview" hidden></div>
+                <button id="poster-clear" class="ghost-button admin-small" type="button" hidden>포스터 빼기</button>
+                <p class="field-error" hidden></p>
+              </div>
+
+              <div class="field">
+                <label for="contest-people">인원</label>
+                <input id="contest-people" type="text" maxlength="40" placeholder="예: 팀 2~4인">
+              </div>
+
+              <div class="field" id="field-keywords">
+                <span id="keyword-label">키워드</span>
+                <div id="keyword-chips" class="choice-row" role="group" aria-labelledby="keyword-label"></div>
+                <div class="keyword-add">
+                  <input id="keyword-input" type="text" maxlength="20" placeholder="직접 입력" aria-label="키워드 직접 입력">
+                  <button id="keyword-add" class="ghost-button" type="button">추가</button>
+                </div>
+              </div>
+
+              <div class="field">
+                <label for="contest-lead">한 줄 소개</label>
+                <input id="contest-lead" type="text" maxlength="120">
+              </div>
+
+              <div class="field">
+                <label for="contest-host">주최·주관</label>
+                <input id="contest-host" type="text" maxlength="80" placeholder="주최 / 주관">
+              </div>
+
+              <div class="field">
+                <label for="contest-who">참여 대상</label>
+                <input id="contest-who" type="text" maxlength="80">
+              </div>
+
+              <div class="field">
+                <label for="contest-shape">참가 형태</label>
+                <input id="contest-shape" type="text" maxlength="40" placeholder="예: 개인, 팀 2~4인">
+              </div>
+
+              <div class="field">
+                <label for="contest-schedule">진행 일정</label>
+                <textarea id="contest-schedule" rows="4" placeholder="한 줄에 하나씩. 예: 접수: 2026.12.01 ~ 2026.12.31"></textarea>
+              </div>
+
+              <div class="field">
+                <label for="contest-submit">제출물</label>
+                <textarea id="contest-submit" rows="3" placeholder="한 줄에 하나씩"></textarea>
+              </div>
+
+              <div class="field">
+                <label for="contest-prize">시상 내역</label>
+                <textarea id="contest-prize" rows="3" placeholder="한 줄에 하나씩"></textarea>
+              </div>
+
+              <div class="field">
+                <label for="contest-criteria">심사 기준</label>
+                <textarea id="contest-criteria" rows="3" placeholder="한 줄에 하나씩"></textarea>
+              </div>
+
+              <div class="field">
+                <label for="contest-about">공모전 소개</label>
+                <textarea id="contest-about" rows="5"></textarea>
+              </div>
+
+              <div class="field">
+                <label for="contest-contact">문의처</label>
+                <input id="contest-contact" type="text" maxlength="80" placeholder="기관 이름만. 전화번호와 이메일은 적지 마세요">
+              </div>
+
+              <div class="admin-form-actions">
+                <button id="cancel-contest" class="ghost-button" type="button">취소</button>
+                <button class="primary-button" type="submit">추가하기</button>
+              </div>
+            </form>
+          </div>
+        </section>
+
+        <section id="panel-reports" hidden>
+          <h1 class="admin-title">신고 관리</h1>
+          <p class="empty-message">준비 중이에요</p>
+        </section>
+      </div>
+    </div>
+  </div>
+
+  <!-- 접수 상태 말은 home.js를 그대로 쓴다. 학생 명단은 불러오지 않는다. -->
+  <script src="data/admins.js"></script>
+  <script src="data/contests.js"></script>
+  <script src="js/contest-store.js"></script>
+  <script src="js/home.js"></script>
+  <script src="js/login.js"></script>
+  <script src="js/admin.js"></script>
+</body>
+</html>

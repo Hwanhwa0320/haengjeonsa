@@ -2,16 +2,14 @@
 // 주소의 id로 목록에서 공고를 찾고, 없으면 안내만 보여 준다.
 
 document.addEventListener("DOMContentLoaded", function () {
-  const 학생 = 로그인한학생가져오기();
-  if (!학생) {
-    window.location.replace("index.html");
+  if (!학생화면지키기()) {
     return;
   }
 
   const 화면 = document.getElementById("contest-page");
   const 영역 = document.getElementById("contest-detail");
   const 아이디 = new URLSearchParams(window.location.search).get("id");
-  const 목록 = typeof 공모전목록 === "undefined" ? [] : 공모전목록;
+  const 목록 = 보이는공모전목록();
   const 공모전 = 목록.find(function (항목) {
     return 항목.id === 아이디;
   });
@@ -49,14 +47,15 @@ function 상세그리기(공모전) {
 function 포스터(공모전) {
   const 칸 = document.createElement("div");
   칸.className = "detail-poster";
+  if (!공모전.이미지) {
+    칸.appendChild(이미지준비중칸());
+    return 칸;
+  }
   const 그림 = document.createElement("img");
   그림.className = "detail-poster-image";
   그림.alt = 공모전.이름 + " 포스터";
   그림.addEventListener("error", function () {
-    const 안내 = document.createElement("div");
-    안내.className = "contest-image-fallback";
-    안내.textContent = "이미지 준비 중";
-    그림.replaceWith(안내);
+    그림.replaceWith(이미지준비중칸());
   });
   그림.src = 공모전.이미지;
   칸.appendChild(그림);
@@ -80,10 +79,13 @@ function 본문(공모전) {
   이름.className = "detail-name";
   이름.textContent = 공모전.이름;
 
-  const 소개한줄 = document.createElement("p");
-  소개한줄.className = "detail-lead";
-  소개한줄.textContent = 공모전.한줄소개 || "";
-  글.append(이름, 소개한줄);
+  글.appendChild(이름);
+  if ((공모전.한줄소개 || "").trim()) {
+    const 소개한줄 = document.createElement("p");
+    소개한줄.className = "detail-lead";
+    소개한줄.textContent = 공모전.한줄소개;
+    글.appendChild(소개한줄);
+  }
 
   // 오른쪽 위. 담기 버튼은 cart.js가 이 자리에 붙인다.
   const 자리 = document.createElement("div");
@@ -93,18 +95,27 @@ function 본문(공모전) {
   }
 
   머리.append(글, 자리);
-  오른쪽.append(
-    머리,
-    핵심표(공모전),
-    소개카드(공모전),
-    일정카드(공모전),
-    목록카드("제출물", 공모전.제출물),
-    목록카드("시상 내역", 공모전.시상내역),
-    목록카드("심사 기준", 공모전.심사기준),
-    문의카드(공모전),
-    안내박스(),
-    예시안내()
-  );
+  오른쪽.append(머리, 핵심표(공모전));
+  // 선택 항목을 비워 둔 공모전은 빈 카드를 만들지 않는다.
+  if ((공모전.소개 || "").trim()) {
+    오른쪽.appendChild(소개카드(공모전));
+  }
+  if ((공모전.진행일정 || []).length) {
+    오른쪽.appendChild(일정카드(공모전));
+  }
+  if ((공모전.제출물 || []).length) {
+    오른쪽.appendChild(목록카드("제출물", 공모전.제출물));
+  }
+  if ((공모전.시상내역 || []).length) {
+    오른쪽.appendChild(목록카드("시상 내역", 공모전.시상내역));
+  }
+  if ((공모전.심사기준 || []).length) {
+    오른쪽.appendChild(목록카드("심사 기준", 공모전.심사기준));
+  }
+  if ((공모전.문의처 || "").trim()) {
+    오른쪽.appendChild(문의카드(공모전));
+  }
+  오른쪽.append(안내박스(), 예시안내());
   return 오른쪽;
 }
 
@@ -129,12 +140,17 @@ function 핵심표(공모전) {
   const 표 = document.createElement("dl");
   표.className = "info-table";
   [
-    ["주최·주관", (공모전.주최 || "") + " / " + (공모전.주관 || "")],
+    ["주최·주관", 주최주관글(공모전)],
     ["참여 대상", 공모전.참여대상],
     ["참가 형태", 공모전.참가형태],
+    ["구분", 공모전.구분],
+    ["키워드", (공모전.키워드 || []).join(", ")],
     ["접수 기간", 공모전.기간문구],
     ["시상", 공모전.시상요약]
   ].forEach(function (쌍) {
+    if (!쌍[1] || !String(쌍[1]).trim()) {
+      return;
+    }
     const 행 = document.createElement("div");
     행.className = "info-row";
     const 이름 = document.createElement("dt");
@@ -145,6 +161,12 @@ function 핵심표(공모전) {
     표.appendChild(행);
   });
   return 표;
+}
+
+function 주최주관글(공모전) {
+  return [공모전.주최, 공모전.주관].filter(function (글) {
+    return 글 && String(글).trim();
+  }).join(" / ");
 }
 
 function 소개카드(공모전) {
