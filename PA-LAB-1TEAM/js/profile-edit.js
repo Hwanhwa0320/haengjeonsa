@@ -2,6 +2,7 @@
 // 선택 문구는 data/options.js에 있고, 저장은 profile-store.js가 맡는다.
 
 let 현재학생 = null;
+let 현재공개아이디 = "";
 // 요일마다 골라 둔 시간. 요일을 잠깐 해제했다가 다시 눌러도 시간을 기억한다.
 let 고른시간 = {};
 
@@ -10,16 +11,38 @@ document.addEventListener("DOMContentLoaded", function () {
     return;
   }
   현재학생 = 로그인한학생가져오기();
+  현재공개아이디 = 공개아이디확보(현재학생);
+  document.getElementById("cancel-edit").addEventListener("click", 취소하기);
+  document.getElementById("save-edit").addEventListener("click", 저장하기);
 
-  const 명단학생 = (typeof 학생명단 === "undefined" ? [] : 학생명단).find(function (사람) {
-    return 사람.학번 === 현재학생.학번;
+  if (!현재공개아이디) {
+    불러오기실패보이기();
+    return;
+  }
+
+  getProfile(현재공개아이디).then(function (프로필) {
+    수정화면그리기(프로필);
+    document.getElementById("edit-page").hidden = false;
+  }).catch(function () {
+    불러오기실패보이기();
   });
-  const 프로필 = 명단학생 && typeof 프로필원본 === "function"
-    ? 프로필원본(명단학생)
-    : Object.assign(빈프로필(현재학생.닉네임), 내프로필(현재학생.학번) || {});
-  고른시간 = 프로필.시간 && typeof 프로필.시간 === "object" ? 프로필.시간 : {};
+});
 
+function 불러오기실패보이기() {
   const 영역 = document.getElementById("edit-sections");
+  영역.textContent = "";
+  const 안내 = document.createElement("p");
+  안내.className = "empty-message";
+  안내.textContent = 프로필연결문구;
+  영역.appendChild(안내);
+  document.getElementById("save-edit").disabled = true;
+  document.getElementById("edit-page").hidden = false;
+}
+
+function 수정화면그리기(프로필) {
+  고른시간 = 프로필.시간 && typeof 프로필.시간 === "object" ? 프로필.시간 : {};
+  const 영역 = document.getElementById("edit-sections");
+  영역.textContent = "";
   영역.append(
     기본정보카드(프로필),
     복수카드({
@@ -51,11 +74,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }),
     준비공모전카드(프로필)
   );
-
-  document.getElementById("cancel-edit").addEventListener("click", 취소하기);
-  document.getElementById("save-edit").addEventListener("click", 저장하기);
-  document.getElementById("edit-page").hidden = false;
-});
+}
 
 // 지금 준비 중인 공모전. 고르지 않아도 저장할 수 있다.
 function 준비공모전카드(프로필) {
@@ -559,52 +578,72 @@ function 저장하기() {
     return;
   }
 
-  if (닉네임사용중(닉네임, 현재학생.학번)) {
-    닉네임오류.textContent = "이미 쓰고 있는 닉네임이에요";
-    닉네임오류.hidden = false;
-    문제로이동(document.getElementById("card-basic"));
-    닉네임칸.focus();
-    return;
-  }
   닉네임오류.hidden = true;
-
-  const AI목록 = 고른AI();
-  const 요금빠짐 = AI목록.find(function (항목) {
-    return !항목.이용;
-  });
-  if (요금빠짐) {
-    const 줄 = document.querySelector('.ai-row[data-ai="' + 요금빠짐.이름 + '"]');
-    줄.querySelector(".field-error").hidden = false;
-    문제로이동(줄);
-    return;
+  const 버튼 = document.getElementById("save-edit");
+  const 상태 = document.getElementById("save-status");
+  버튼.disabled = true;
+  if (상태) {
+    상태.hidden = true;
   }
 
-  const 요일 = 눌린값(document.getElementById("day-pills"));
-  const 시간 = {};
-  요일.forEach(function (요일명) {
-    시간[요일명] = 고른시간[요일명] || [];
+  닉네임사용중(닉네임, 현재공개아이디).then(function (사용중) {
+    if (사용중) {
+      닉네임오류.textContent = "이미 쓰고 있는 닉네임이에요";
+      닉네임오류.hidden = false;
+      문제로이동(document.getElementById("card-basic"));
+      닉네임칸.focus();
+      return;
+    }
+
+    const AI목록 = 고른AI();
+    const 요금빠짐 = AI목록.find(function (항목) {
+      return !항목.이용;
+    });
+    if (요금빠짐) {
+      const 줄 = document.querySelector('.ai-row[data-ai="' + 요금빠짐.이름 + '"]');
+      줄.querySelector(".field-error").hidden = false;
+      문제로이동(줄);
+      return;
+    }
+
+    const 요일 = 눌린값(document.getElementById("day-pills"));
+    const 시간 = {};
+    요일.forEach(function (요일명) {
+      시간[요일명] = 고른시간[요일명] || [];
+    });
+
+    const 프로필 = {
+      닉네임: 닉네임,
+      소개: document.getElementById("intro-input").value.trim().slice(0, 50),
+      참여상태: 하나값(document.getElementById("status-pills")),
+      강점: 카드안선택("1. 강점"),
+      성격: 카드안선택("2. 성격 및 협업 스타일"),
+      요일: 요일,
+      시간: 시간,
+      활동방식: 하나값(document.getElementById("meet-pills")),
+      연락수단: 카드안선택("4. 연락 방법", 0),
+      연락스타일: 눌린값(document.getElementById("contact-style-pills")),
+      AI: AI목록,
+      관심분야: 카드안선택("6. 관심 분야"),
+      활동목적: 카드안선택("7. 활동 목적"),
+      준비공모전: 눌린값(document.getElementById("preparing-pills"))
+    };
+
+    return saveProfile(현재공개아이디, 프로필).then(function () {
+      세션닉네임바꾸기(닉네임);
+      if (상태) {
+        상태.textContent = "저장했어요";
+        상태.hidden = false;
+      }
+    });
+  }).catch(function () {
+    if (상태) {
+      상태.textContent = "저장하지 못했어요. 다시 시도해 주세요.";
+      상태.hidden = false;
+    }
+  }).then(function () {
+    버튼.disabled = false;
   });
-
-  const 프로필 = {
-    닉네임: 닉네임,
-    소개: document.getElementById("intro-input").value.trim().slice(0, 50),
-    참여상태: 하나값(document.getElementById("status-pills")),
-    강점: 카드안선택("1. 강점"),
-    성격: 카드안선택("2. 성격 및 협업 스타일"),
-    요일: 요일,
-    시간: 시간,
-    활동방식: 하나값(document.getElementById("meet-pills")),
-    연락수단: 카드안선택("4. 연락 방법", 0),
-    연락스타일: 눌린값(document.getElementById("contact-style-pills")),
-    AI: AI목록,
-    관심분야: 카드안선택("6. 관심 분야"),
-    활동목적: 카드안선택("7. 활동 목적"),
-    준비공모전: 눌린값(document.getElementById("preparing-pills"))
-  };
-
-  프로필저장하기(현재학생.학번, 프로필);
-  세션닉네임바꾸기(닉네임);
-  window.location.href = "profile.html";
 }
 
 function 카드안선택(제목글, 묶음순서) {

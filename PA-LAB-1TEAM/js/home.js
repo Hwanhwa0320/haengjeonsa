@@ -30,10 +30,50 @@ const 필터상태 = {
 function 메인화면채우기(학생) {
   document.getElementById("nickname").textContent = 학생.닉네임;
   document.getElementById("grade").textContent = "행정학과 · " + 학생.학년 + "학년";
+  내정보불러오기(학생);
   공모전카드그리기();
   필터준비();
   AI고지준비(학생);
   수정화면연결();
+}
+
+// 다른 기기에서 고친 닉네임이 왼쪽 내 정보에 보이게 한다.
+function 내정보불러오기(학생) {
+  const 공개아이디 = typeof 공개아이디확보 === "function" ? 공개아이디확보(학생) : "";
+  const 이름 = document.getElementById("nickname");
+  if (!공개아이디 || !이름 || typeof getProfile !== "function") {
+    프로필오류보이기();
+    return;
+  }
+  getProfile(공개아이디).then(function (프로필) {
+    if (프로필 && 프로필.닉네임) {
+      이름.textContent = 프로필.닉네임;
+    }
+    const 안내 = document.getElementById("profile-load-error");
+    if (안내) {
+      안내.hidden = true;
+    }
+  }).catch(function () {
+    프로필오류보이기();
+  });
+}
+
+function 프로필오류보이기() {
+  const 칸 = document.querySelector(".profile-panel");
+  if (!칸) {
+    return;
+  }
+  let 안내 = document.getElementById("profile-load-error");
+  if (!안내) {
+    안내 = document.createElement("p");
+    안내.id = "profile-load-error";
+    안내.className = "message";
+    칸.appendChild(안내);
+  }
+  안내.textContent = typeof 프로필연결문구 === "string"
+    ? 프로필연결문구
+    : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+  안내.hidden = false;
 }
 
 // 처음 홈에 들어온 학생에게만 안내창을 연다.

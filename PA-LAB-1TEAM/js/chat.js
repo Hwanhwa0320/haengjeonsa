@@ -39,8 +39,13 @@ document.addEventListener("DOMContentLoaded", function () {
   목록구독끄기 = subscribeMyRooms(내아이디, function () {
     채팅목록그리기();
   });
-  채팅목록그리기();
-  주소로대화열기(내아이디);
+  프로필먼저받기().then(function () {
+    채팅목록그리기();
+    주소로대화열기(내아이디);
+  }).catch(function () {
+    채팅목록그리기();
+    주소로대화열기(내아이디);
+  });
   window.addEventListener("pagehide", 구독모두끄기);
 
   // 정지가 바뀌면 목록과 열린 대화의 보내기 가능 여부만 다시 맞춘다.
@@ -67,6 +72,21 @@ function 내공개아이디(학생) {
     return 항목.학번 === 학생.학번;
   });
   return 사람 && 사람.공개아이디 ? 사람.공개아이디 : "";
+}
+
+function 프로필먼저받기() {
+  const 아이디들 = (typeof 학생명단 === "undefined" ? [] : 학생명단).map(function (사람) {
+    return 사람.공개아이디;
+  });
+  if (typeof getProfiles !== "function") {
+    return Promise.reject(new Error(프로필연결문구));
+  }
+  return getProfiles(아이디들).catch(function (오류) {
+    if (typeof 프로필오류보이기 === "function") {
+      프로필오류보이기();
+    }
+    return Promise.reject(오류);
+  });
 }
 
 function 상대학생(공개아이디) {
@@ -777,7 +797,7 @@ function 학생고르기열기() {
     })
     .slice()
     .sort(function (가, 나) {
-      return 가.학년 - 나.학년 || 가.닉네임.localeCompare(나.닉네임, "ko");
+      return 가.학년 - 나.학년 || 상대닉네임(가.공개아이디).localeCompare(상대닉네임(나.공개아이디), "ko");
     });
 
   명단.forEach(function (사람) {
@@ -786,7 +806,7 @@ function 학생고르기열기() {
     버튼.className = "chat-picker-row";
     const 이름 = document.createElement("span");
     이름.className = "chat-row-name";
-    이름.textContent = 사람.닉네임;
+    이름.textContent = 상대닉네임(사람.공개아이디);
     const 소속 = document.createElement("span");
     소속.className = "chat-peer-meta";
     소속.textContent = "행정학과 · " + 사람.학년 + "학년";
@@ -1030,11 +1050,16 @@ function 초대창열기() {
     이름칸.hidden = 열린방종류 === "group";
   }
   초대오류("");
-  초대목록그리기();
   const 창 = document.getElementById("invite-modal");
   if (창) {
     창.hidden = false;
   }
+  프로필먼저받기().then(function () {
+    초대목록그리기();
+  }).catch(function () {
+    초대오류(프로필연결문구);
+    초대목록그리기();
+  });
 }
 
 function 초대창닫기() {
@@ -1098,7 +1123,7 @@ function 초대목록그리기() {
     if (정지된상대인가(사람.공개아이디)) {
       return false;
     }
-    if (검색 && 사람.닉네임.indexOf(검색) === -1) {
+    if (검색 && 상대닉네임(사람.공개아이디).indexOf(검색) === -1) {
       return false;
     }
     return true;
@@ -1133,7 +1158,7 @@ function 초대목록그리기() {
     글.className = "invite-person";
     const 이름 = document.createElement("span");
     이름.className = "chat-row-name";
-    이름.textContent = 사람.닉네임;
+    이름.textContent = 상대닉네임(사람.공개아이디);
     const 소개 = document.createElement("span");
     소개.className = "invite-intro";
     소개.textContent = 학생한줄(사람);

@@ -57,6 +57,10 @@
                 <tbody id="contest-admin-rows"></tbody>
               </table>
             </div>
+            <div class="admin-seed">
+              <button id="seed-profiles" class="ghost-button" type="button">시연용 기본 프로필 올리기</button>
+              <p id="seed-profiles-message" class="message" hidden></p>
+            </div>
           </div>
 
           <div id="contest-form-view" hidden>
@@ -258,6 +262,8 @@
   <script src="data/students.js"></script>
   <script src="data/contests.js"></script>
   <script src="js/contest-store.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
   <script src="js/profile-store.js"></script>
   <script src="js/report-store.js"></script>
   <script src="js/home.js"></script>

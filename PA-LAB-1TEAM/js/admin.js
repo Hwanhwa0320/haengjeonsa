@@ -20,8 +20,37 @@ document.addEventListener("DOMContentLoaded", function () {
   메뉴준비();
   폼준비();
   목록그리기();
+  기본프로필버튼준비();
   document.getElementById("admin-page").hidden = false;
 });
+
+function 기본프로필버튼준비() {
+  const 버튼 = document.getElementById("seed-profiles");
+  const 안내 = document.getElementById("seed-profiles-message");
+  if (!버튼 || !안내) {
+    return;
+  }
+  버튼.addEventListener("click", function () {
+    if (typeof seedDefaultProfiles !== "function") {
+      안내.textContent = 프로필연결문구;
+      안내.hidden = false;
+      return;
+    }
+    버튼.disabled = true;
+    안내.hidden = true;
+    seedDefaultProfiles().then(function (수) {
+      안내.textContent = "기본 프로필 " + 수 + "명을 올렸어요. 이미 있던 프로필은 그대로예요.";
+      안내.hidden = false;
+    }).catch(function () {
+      안내.textContent = typeof 프로필연결문구 === "string"
+        ? 프로필연결문구
+        : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+      안내.hidden = false;
+    }).then(function () {
+      버튼.disabled = false;
+    });
+  });
+}
 
 function 메뉴준비() {
   document.querySelectorAll(".admin-nav-button[data-panel]").forEach(function (버튼) {

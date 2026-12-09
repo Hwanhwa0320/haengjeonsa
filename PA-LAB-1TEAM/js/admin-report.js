@@ -65,11 +65,20 @@ function 신고관리새로고침() {
   if (!document.getElementById("report-rows")) {
     return;
   }
-  신고표그리기();
-  정지표그리기();
-  if (보는신고) {
-    신고상세열기(보는신고);
+  const 그리기 = function () {
+    신고표그리기();
+    정지표그리기();
+    if (보는신고) {
+      신고상세열기(보는신고);
+    }
+  };
+  if (typeof getProfiles !== "function" || typeof 학생명단 === "undefined") {
+    그리기();
+    return;
   }
+  getProfiles(학생명단.map(function (사람) {
+    return 사람.공개아이디;
+  })).then(그리기).catch(그리기);
 }
 
 function 신고탭(이름) {

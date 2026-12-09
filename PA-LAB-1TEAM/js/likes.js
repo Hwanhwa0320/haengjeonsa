@@ -58,12 +58,15 @@ function 찜토글(학번, 공개아이디) {
   return 찜했나(학번, 공개아이디);
 }
 
+let 찜그리기번호 = 0;
+
 function 찜목록그리기() {
   const 칸 = document.getElementById("like-list");
   const 학생 = typeof 로그인한학생가져오기 === "function" ? 로그인한학생가져오기() : null;
   if (!칸 || !학생) {
     return;
   }
+  const 번호 = ++찜그리기번호;
   칸.textContent = "";
   const 목록 = 찜목록(학생.학번).filter(보이는학생).slice(0, 5);
   if (목록.length === 0) {
@@ -73,22 +76,37 @@ function 찜목록그리기() {
     칸.appendChild(없음);
     return;
   }
-  목록.forEach(function (공개아이디) {
-    const 사람 = 공개아이디로찾기(공개아이디);
-    if (!사람) {
+  getProfiles(목록).then(function (맵) {
+    if (번호 !== 찜그리기번호 || !칸) {
       return;
     }
-    const 자료 = 프로필원본(사람);
-    const 줄 = document.createElement("a");
-    줄.className = "like-row";
-    줄.href = "profile.html?id=" + encodeURIComponent(공개아이디);
-    const 이름 = document.createElement("span");
-    이름.className = "like-name";
-    이름.textContent = 자료.닉네임 || 사람.닉네임;
-    const 소개 = document.createElement("span");
-    소개.className = "like-intro";
-    소개.textContent = 자료.소개 || "한 줄 소개가 없어요";
-    줄.append(이름, 소개);
-    칸.appendChild(줄);
+    칸.textContent = "";
+    목록.forEach(function (공개아이디) {
+      const 사람 = 공개아이디로찾기(공개아이디);
+      const 자료 = 맵[공개아이디];
+      if (!사람 || !자료) {
+        return;
+      }
+      const 줄 = document.createElement("a");
+      줄.className = "like-row";
+      줄.href = "profile.html?id=" + encodeURIComponent(공개아이디);
+      const 이름 = document.createElement("span");
+      이름.className = "like-name";
+      이름.textContent = 자료.닉네임 || 사람.닉네임;
+      const 소개 = document.createElement("span");
+      소개.className = "like-intro";
+      소개.textContent = 자료.소개 || "한 줄 소개가 없어요";
+      줄.append(이름, 소개);
+      칸.appendChild(줄);
+    });
+  }).catch(function () {
+    if (번호 !== 찜그리기번호 || !칸) {
+      return;
+    }
+    칸.textContent = "";
+    const 안내 = document.createElement("p");
+    안내.className = "like-empty";
+    안내.textContent = 프로필연결문구;
+    칸.appendChild(안내);
   });
 }

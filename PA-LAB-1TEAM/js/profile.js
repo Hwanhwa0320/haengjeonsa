@@ -28,22 +28,26 @@ document.addEventListener("DOMContentLoaded", function () {
     return;
   }
 
-  const 자료 = 카드자료(대상);
-  document.title = (내프로필인가 ? "내 정보" : 자료.닉네임) + " | 행정사";
-
-  const 도구 = document.getElementById("profile-toolbar");
-  도구.hidden = false;
-  if (!내프로필인가) {
-    document.getElementById("profile-edit-link").hidden = true;
-  }
-
-  const 카드 = 프로필카드만들기(자료);
-  if (!내프로필인가) {
-    카드.appendChild(프로필버튼(나, 대상));
-    카드.appendChild(신고버튼(대상.공개아이디));
-  }
-  영역.appendChild(카드);
-  화면.hidden = false;
+  getProfile(대상.공개아이디).then(function (프로필) {
+    const 자료 = 카드자료(대상, 프로필);
+    document.title = (내프로필인가 ? "내 정보" : 자료.닉네임) + " | 행정사";
+    const 도구 = document.getElementById("profile-toolbar");
+    도구.hidden = false;
+    if (!내프로필인가) {
+      document.getElementById("profile-edit-link").hidden = true;
+    }
+    const 카드 = 프로필카드만들기(자료);
+    if (!내프로필인가) {
+      카드.appendChild(프로필버튼(나, 대상));
+      카드.appendChild(신고버튼(대상.공개아이디));
+    }
+    영역.appendChild(카드);
+    화면.hidden = false;
+  }).catch(function () {
+    document.title = "행정사";
+    영역.appendChild(불러오기실패());
+    화면.hidden = false;
+  });
 });
 
 function 학번으로찾기(학번) {
@@ -53,8 +57,7 @@ function 학번으로찾기(학번) {
   }) || null;
 }
 
-function 카드자료(사람) {
-  const 원본 = 프로필원본(사람);
+function 카드자료(사람, 원본) {
   return {
     닉네임: 원본.닉네임 || 사람.닉네임,
     소개: 원본.소개,
@@ -135,6 +138,15 @@ function 볼수없는프로필() {
   버튼.href = "home.html";
   버튼.textContent = "홈으로";
   상자.append(안내, 버튼);
+  return 상자;
+}
+
+function 불러오기실패() {
+  const 상자 = document.createElement("section");
+  상자.className = "profile-card profile-empty";
+  const 안내 = document.createElement("p");
+  안내.textContent = 프로필연결문구;
+  상자.appendChild(안내);
   return 상자;
 }
 

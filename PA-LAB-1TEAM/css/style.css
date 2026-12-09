@@ -787,9 +787,30 @@ a.contest-card {
 
 .edit-bar-inner {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
   width: min(800px, calc(100% - 32px));
   margin: 0 auto;
+}
+
+.edit-save-status {
+  flex: 1 1 100%;
+  margin: 0;
+  color: var(--color-text);
+  font-size: 14px;
+}
+
+.admin-seed {
+  margin-top: var(--space-3);
+}
+
+.admin-seed .ghost-button {
+  width: 100%;
+  max-width: 360px;
+}
+
+.admin-seed .message {
+  margin-top: var(--space-1);
 }
 
 .edit-bar .ghost-button,
