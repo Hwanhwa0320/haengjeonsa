@@ -36,9 +36,10 @@
 
 .logo {
   display: block;
-  width: min(200px, 78%);
+  width: min(180px, 70%);
   height: auto;
   margin: 0 auto;
+  object-fit: contain;
 }
 
 .logo-text {
@@ -516,10 +517,13 @@ a.contest-card {
   padding: var(--space-4) 0 128px;
 }
 
+/* 넓은 화면에서는 제목과 입력 카드를 가운데 800px 안에 둔다. */
 .edit-title,
 .edit-lead,
 #edit-sections {
-  max-width: 800px;
+  width: min(800px, 100%);
+  margin-right: auto;
+  margin-left: auto;
 }
 
 .edit-title {
@@ -545,7 +549,7 @@ a.contest-card {
 }
 
 .edit-card {
-  max-width: 800px;
+  width: 100%;
   margin: 0 0 var(--space-2);
   padding: var(--space-3);
 }
@@ -672,7 +676,7 @@ a.contest-card {
 .edit-bar-inner {
   display: flex;
   gap: var(--space-1);
-  width: min(var(--page-width), calc(100% - 32px));
+  width: min(800px, calc(100% - 32px));
   margin: 0 auto;
 }
 
