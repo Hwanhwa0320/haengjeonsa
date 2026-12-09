@@ -67,7 +67,9 @@
           <button id="new-chat" class="chat-new" type="button">+ 새 대화</button>
         </div>
         <div id="chat-preview"></div>
+        <!-- Supabase에서는 화면에서 대화를 지우지 않는다. 시연 초기화 버튼은 숨긴다.
         <button id="reset-chat" class="chat-reset" type="button">시연 대화 초기화</button>
+        -->
       </section>
       </div>
 
@@ -115,12 +117,13 @@
   <script src="data/students.js"></script>
   <script src="data/contests.js"></script>
   <script src="js/contest-store.js"></script>
-  <script src="data/chats.js"></script>
   <script src="data/carts.js"></script>
   <script src="js/profile-store.js"></script>
   <script src="js/report-store.js"></script>
   <script src="js/likes.js"></script>
   <script src="js/home.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
   <script src="js/chat-store.js"></script>
   <script src="js/login.js"></script>
   <script src="js/cart.js"></script>

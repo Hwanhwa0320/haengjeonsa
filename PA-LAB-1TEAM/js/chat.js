@@ -1,20 +1,18 @@
-// 시연용 채팅 화면.
-// true면 내가 보낸 뒤 상대가 잠깐 입력하다가 답장한다. 끄려면 false로 바꾼다.
-const AUTO_REPLY = true;
+// 채팅 화면. 대화는 Supabase에 저장하고, 학번은 서버로 보내지 않는다.
+// 자동 답장은 쓰지 않는다. 상대가 직접 보낸 메시지만 보인다.
+const 채팅연결문구 = "채팅 서버에 연결하지 못했어요. 잠시 후 다시 시도해 주세요.";
+const 보내기실패문구 = "메시지를 보내지 못했어요. 다시 시도해 주세요.";
 
-const 자동답장문장 = [
-  "좋아요! 저도 관심 있었어요",
-  "언제 회의하면 좋을까요?",
-  "네, 같이 해볼게요",
-  "역할 나눠 보면 좋겠어요",
-  "자료는 제가 한번 찾아볼게요",
-  "이번 주 중으로 일정 맞춰 봐요",
-  "좋네요. 방향만 정하면 바로 시작할 수 있어요",
-  "저도 그 공모전 보고 있었어요"
-];
-
-let 열린대화아이디 = "";
-let 답장타이머 = [];
+let 열린방아이디 = "";
+let 열린상대아이디 = "";
+let 보인메시지 = {};
+let 마지막날 = "";
+let 기록준비 = false;
+let 대기메시지 = [];
+let 보내는중 = false;
+let 방구독끄기 = function () {};
+let 목록구독끄기 = function () {};
+let 목록번호 = 0;
 
 document.addEventListener("DOMContentLoaded", function () {
   if (!document.getElementById("chat-preview")) {
@@ -24,68 +22,130 @@ document.addEventListener("DOMContentLoaded", function () {
   if (!학생) {
     return;
   }
+  const 내아이디 = 내공개아이디(학생);
+  if (!내아이디) {
+    return;
+  }
 
-  대화불러오기();
   대화창준비();
   학생고르기준비();
-  채팅목록그리기();
-
   document.getElementById("new-chat").addEventListener("click", 학생고르기열기);
-  document.getElementById("reset-chat").addEventListener("click", 시연되돌리기);
-  주소로대화열기(학생);
+  목록구독끄기 = subscribeMyRooms(내아이디, function () {
+    채팅목록그리기();
+  });
+  채팅목록그리기();
+  주소로대화열기(내아이디);
+  window.addEventListener("pagehide", 구독모두끄기);
 
-  // 다른 창에서 대화가 저장되면 이 창의 목록과 열린 대화도 다시 그린다.
+  // 정지가 바뀌면 목록과 열린 대화의 보내기 가능 여부만 다시 맞춘다.
   window.addEventListener("storage", function (이벤트) {
-    if (이벤트.key !== 대화저장키 && 이벤트.key !== "행정사_정지") {
+    if (이벤트.key !== "행정사_정지") {
       return;
     }
-    if (열린대화아이디) {
-      상대메시지읽음(열린대화아이디, 학생.학번);
-      대화내용그리기();
-    }
     채팅목록그리기();
+    if (열린방아이디) {
+      대화머리그리기();
+    }
   });
 });
 
+function 내공개아이디(학생) {
+  if (!학생) {
+    return "";
+  }
+  if (typeof 공개아이디로찾기 === "function" && 학생.공개아이디) {
+    return 학생.공개아이디;
+  }
+  const 명단 = typeof 학생명단 === "undefined" ? [] : 학생명단;
+  const 사람 = 명단.find(function (항목) {
+    return 항목.학번 === 학생.학번;
+  });
+  return 사람 && 사람.공개아이디 ? 사람.공개아이디 : "";
+}
+
+function 상대학생(공개아이디) {
+  if (!공개아이디 || typeof 공개아이디로찾기 !== "function") {
+    return null;
+  }
+  return 공개아이디로찾기(공개아이디);
+}
+
+function 상대닉네임(공개아이디) {
+  const 사람 = 상대학생(공개아이디);
+  if (!사람) {
+    return "학생";
+  }
+  const 원본 = typeof 프로필원본 === "function" ? 프로필원본(사람) : 사람;
+  return 원본.닉네임 || 사람.닉네임 || "학생";
+}
+
+function 정지된상대인가(공개아이디) {
+  return !!(공개아이디 && typeof 정지중인가 === "function" && 정지중인가(공개아이디));
+}
+
+function 구독모두끄기() {
+  방구독끄기();
+  방구독끄기 = function () {};
+  목록구독끄기();
+  목록구독끄기 = function () {};
+}
+
 function 채팅목록그리기() {
   const 칸 = document.getElementById("chat-preview");
-  if (!칸) {
-    return;
-  }
   const 학생 = 로그인한학생가져오기();
-  if (!학생) {
+  const 내아이디 = 내공개아이디(학생);
+  if (!칸 || !내아이디) {
     return;
   }
-  칸.textContent = "";
-  const 목록 = 내대화목록(학생.학번).filter(function (대화) {
-    const 상대 = 학생찾기(상대학번(대화, 학생.학번));
-    return 상대 && (typeof 정지중인가 !== "function" || !정지중인가(상대.공개아이디));
-  }).slice(0, 5);
-  if (목록.length === 0) {
-    const 없음 = document.createElement("p");
-    없음.className = "chat-empty";
-    없음.textContent = "아직 대화가 없어요";
-    칸.appendChild(없음);
+  const 번호 = ++목록번호;
+  if (!window.sb || typeof listMyRooms !== "function") {
+    연결실패표시(칸);
     return;
   }
-  const 지금 = new Date();
-  목록.forEach(function (대화) {
-    칸.appendChild(채팅줄(대화, 학생.학번, 지금));
+  listMyRooms(내아이디).then(function (목록) {
+    if (번호 !== 목록번호 || !칸) {
+      return;
+    }
+    칸.textContent = "";
+    const 보일목록 = (목록 || []).filter(function (방) {
+      return !정지된상대인가(방.otherId);
+    });
+    if (보일목록.length === 0) {
+      const 없음 = document.createElement("p");
+      없음.className = "chat-empty";
+      없음.textContent = "아직 대화가 없어요";
+      칸.appendChild(없음);
+      return;
+    }
+    const 지금 = new Date();
+    보일목록.forEach(function (방) {
+      칸.appendChild(채팅줄(방, 지금));
+    });
+  }).catch(function () {
+    if (번호 !== 목록번호) {
+      return;
+    }
+    연결실패표시(칸);
   });
 }
 
-function 채팅줄(대화, 내학번, 지금) {
-  const 상대 = 학생찾기(상대학번(대화, 내학번));
-  const 마지막 = 마지막메시지(대화);
-  const 안읽음 = 안읽은수(대화, 내학번);
+function 연결실패표시(칸) {
+  칸.textContent = "";
+  const 글 = document.createElement("p");
+  글.className = "chat-empty";
+  글.textContent = 채팅연결문구;
+  칸.appendChild(글);
+}
 
+function 채팅줄(방, 지금) {
+  const 마지막 = 방.lastMessage;
   const 버튼 = document.createElement("button");
   버튼.type = "button";
   버튼.className = "chat-row";
 
   const 아이콘 = document.createElement("span");
   아이콘.className = "chat-avatar";
-  아이콘.textContent = 닉첫글자(상대);
+  아이콘.textContent = 닉첫글자(방.otherName);
 
   const 본문 = document.createElement("span");
   본문.className = "chat-row-body";
@@ -94,29 +154,29 @@ function 채팅줄(대화, 내학번, 지금) {
   위.className = "chat-row-top";
   const 이름 = document.createElement("span");
   이름.className = "chat-row-name";
-  이름.textContent = 상대 ? 상대.닉네임 : "학생";
+  이름.textContent = 방.otherName || "학생";
   const 시간 = document.createElement("span");
   시간.className = "chat-row-time";
-  시간.textContent = 마지막 ? 상대시간(new Date(마지막.시간), 지금) : "";
+  시간.textContent = 마지막 ? 채팅시각(new Date(마지막.createdAt), 지금) : "";
   위.append(이름, 시간);
 
   const 아래 = document.createElement("span");
   아래.className = "chat-row-bottom";
   const 내용 = document.createElement("span");
   내용.className = "chat-row-text";
-  내용.textContent = 마지막 ? 마지막.내용.replace(/\s+/g, " ") : "아직 메시지가 없어요";
+  내용.textContent = 마지막 ? 마지막.body.replace(/\s+/g, " ") : "아직 메시지가 없어요";
   아래.appendChild(내용);
-  if (안읽음 > 0) {
+  if (방.unread > 0) {
     const 뱃지 = document.createElement("span");
     뱃지.className = "chat-unread";
-    뱃지.textContent = String(안읽음);
+    뱃지.textContent = String(방.unread);
     아래.appendChild(뱃지);
   }
 
   본문.append(위, 아래);
   버튼.append(아이콘, 본문);
   버튼.addEventListener("click", function () {
-    대화창열기(대화.id);
+    대화창열기(방.id, 방.otherId, 방.otherName);
   });
   return 버튼;
 }
@@ -143,12 +203,7 @@ function 대화창준비() {
   const 소속 = document.createElement("p");
   소속.id = "chat-peer-meta";
   소속.className = "chat-peer-meta";
-  const 입력중 = document.createElement("p");
-  입력중.id = "chat-typing";
-  입력중.className = "chat-typing";
-  입력중.hidden = true;
-  입력중.textContent = "입력 중…";
-  글.append(이름, 소속, 입력중);
+  글.append(이름, 소속);
 
   const 도구 = document.createElement("div");
   도구.className = "chat-window-tools";
@@ -204,12 +259,17 @@ function 대화창준비() {
 
   const 입력줄 = document.createElement("form");
   입력줄.className = "chat-form";
+  const 오류 = document.createElement("p");
+  오류.id = "chat-send-error";
+  오류.className = "chat-send-error";
+  오류.hidden = true;
   const 칸 = document.createElement("textarea");
   칸.id = "chat-input";
   칸.rows = 1;
+  칸.maxLength = 1000;
   칸.placeholder = "메시지를 입력하세요";
   칸.addEventListener("keydown", function (이벤트) {
-    if (이벤트.key === "Enter" && !이벤트.shiftKey) {
+    if (이벤트.key === "Enter" && !이벤트.shiftKey && !이벤트.isComposing) {
       이벤트.preventDefault();
       보내기시도();
     }
@@ -218,7 +278,10 @@ function 대화창준비() {
   보내기.type = "submit";
   보내기.className = "chat-send";
   보내기.textContent = "보내기";
-  입력줄.append(칸, 보내기);
+  const 입력묶음 = document.createElement("div");
+  입력묶음.className = "chat-form-row";
+  입력묶음.append(칸, 보내기);
+  입력줄.append(오류, 입력묶음);
   입력줄.addEventListener("submit", function (이벤트) {
     이벤트.preventDefault();
     보내기시도();
@@ -229,35 +292,121 @@ function 대화창준비() {
 }
 
 // home.html?chat=u03 처럼 공개아이디가 있으면 그 학생과의 대화창을 연다.
-function 주소로대화열기(학생) {
+function 주소로대화열기(내아이디) {
   const 공개아이디 = new URLSearchParams(window.location.search).get("chat");
-  if (!공개아이디 || typeof 공개아이디로찾기 !== "function") {
+  if (!공개아이디) {
     return;
   }
-  const 상대 = 공개아이디로찾기(공개아이디);
-  if (!상대 || 상대.학번 === 학생.학번) {
+  const 상대 = 상대학생(공개아이디);
+  if (!상대 || 상대.공개아이디 === 내아이디) {
     return;
   }
-  const 대화 = 대화열거나만들기(학생.학번, 상대.학번);
-  대화창열기(대화.id);
+  if (정지된상대인가(상대.공개아이디)) {
+    있던방만열기(내아이디, 상대.공개아이디);
+    return;
+  }
+  새대화열기(내아이디, 상대.공개아이디);
 }
 
-function 대화창열기(대화아이디) {
+// 정지된 학생과는 새 방을 만들지 않고, 이미 있는 방만 제한된 상태로 연다.
+function 있던방만열기(내아이디, 상대아이디) {
+  listMyRooms(내아이디).then(function (목록) {
+    const 있던방 = (목록 || []).find(function (방) {
+      return 방.otherId === 상대아이디;
+    });
+    if (!있던방) {
+      return;
+    }
+    대화창열기(있던방.id, 상대아이디, "이용이 제한된 학생");
+  }).catch(function () {
+    연결실패표시(document.getElementById("chat-preview"));
+  });
+}
+
+function 새대화열기(내아이디, 상대아이디) {
+  if (정지된상대인가(상대아이디)) {
+    return;
+  }
+  getOrCreateDmRoom(내아이디, 상대아이디).then(function (방) {
+    대화창열기(방.id, 상대아이디, 상대닉네임(상대아이디));
+  }).catch(function () {
+    연결실패표시(document.getElementById("chat-preview"));
+  });
+}
+
+function 대화창열기(방아이디, 상대아이디, 표시이름) {
   const 학생 = 로그인한학생가져오기();
-  if (!학생) {
+  const 내아이디 = 내공개아이디(학생);
+  if (!학생 || !내아이디 || !방아이디) {
     return;
   }
   if (typeof 패널닫기 === "function") {
     패널닫기();
   }
   학생고르기닫기();
-  열린대화아이디 = 대화아이디;
-  상대메시지읽음(대화아이디, 학생.학번);
-  입력중표시(false);
+  방구독끄기();
+  열린방아이디 = 방아이디;
+  열린상대아이디 = 상대아이디 || "";
+  보인메시지 = {};
+  마지막날 = "";
+  기록준비 = false;
+  대기메시지 = [];
+  보내기오류("");
   const 창 = document.getElementById("chat-window");
   창.hidden = false;
-  대화내용그리기();
-  채팅목록그리기();
+  창.dataset.publicId = 열린상대아이디;
+  창.dataset.peerName = 표시이름 || "";
+  대화머리그리기();
+  const 기록 = document.getElementById("chat-log");
+  기록.textContent = "";
+
+  const 이방 = 방아이디;
+  getMessages(이방).then(function (메시지들) {
+    if (열린방아이디 !== 이방) {
+      return;
+    }
+    (메시지들 || []).forEach(function (메시지) {
+      메시지붙이기(메시지, false);
+    });
+    기록준비 = true;
+    대기메시지.forEach(function (메시지) {
+      메시지붙이기(메시지, false);
+    });
+    대기메시지 = [];
+    기록.scrollTop = 기록.scrollHeight;
+  }).catch(function () {
+    if (열린방아이디 !== 이방) {
+      return;
+    }
+    기록.textContent = "";
+    const 글 = document.createElement("p");
+    글.className = "chat-empty";
+    글.textContent = 채팅연결문구;
+    기록.appendChild(글);
+  });
+
+  markRead(이방, 내아이디).then(function () {
+    채팅목록그리기();
+  }).catch(function () {
+    채팅목록그리기();
+  });
+
+  방구독끄기 = subscribeRoom(이방, function (메시지) {
+    if (열린방아이디 !== 이방) {
+      return;
+    }
+    if (!기록준비) {
+      대기메시지.push(메시지);
+      return;
+    }
+    const 새로붙음 = 메시지붙이기(메시지, true);
+    if (새로붙음 && 메시지.senderId !== 내아이디) {
+      markRead(이방, 내아이디).then(function () {
+        채팅목록그리기();
+      }).catch(function () {});
+    }
+  });
+
   const 입력 = document.getElementById("chat-input");
   if (입력 && !입력.disabled) {
     입력.focus();
@@ -265,9 +414,15 @@ function 대화창열기(대화아이디) {
 }
 
 function 대화창닫기() {
-  열린대화아이디 = "";
-  답장멈추기();
-  입력중표시(false);
+  방구독끄기();
+  방구독끄기 = function () {};
+  열린방아이디 = "";
+  열린상대아이디 = "";
+  보인메시지 = {};
+  마지막날 = "";
+  기록준비 = false;
+  대기메시지 = [];
+  보내는중 = false;
   const 창 = document.getElementById("chat-window");
   if (창) {
     창.hidden = true;
@@ -275,38 +430,43 @@ function 대화창닫기() {
   학생고르기닫기();
 }
 
-function 대화내용그리기() {
-  const 학생 = 로그인한학생가져오기();
-  const 대화 = 대화하나(열린대화아이디);
-  const 기록 = document.getElementById("chat-log");
-  if (!학생 || !대화 || !기록) {
-    return;
-  }
-  const 상대 = 학생찾기(상대학번(대화, 학생.학번));
-  const 정지 = 상대 && typeof 정지중인가 === "function" && 정지중인가(상대.공개아이디);
+function 대화머리그리기() {
+  const 정지 = 정지된상대인가(열린상대아이디);
+  const 사람 = 상대학생(열린상대아이디);
   const 이름버튼 = document.getElementById("chat-peer-name");
   const 창 = document.getElementById("chat-window");
   if (창) {
-    창.dataset.publicId = 상대 && 상대.공개아이디 ? 상대.공개아이디 : "";
+    창.dataset.publicId = 정지 ? "" : 열린상대아이디;
   }
-  이름버튼.textContent = 정지 ? "이용이 제한된 학생" : (상대 ? 상대.닉네임 : "학생");
-  이름버튼.disabled = !!정지;
-  이름버튼.dataset.publicId = 정지 ? "" : (상대 && 상대.공개아이디 ? 상대.공개아이디 : "");
-  document.getElementById("chat-peer-meta").textContent = 정지 || !상대 ? "" : "행정학과 · " + 상대.학년 + "학년";
+  이름버튼.textContent = 정지 ? "이용이 제한된 학생" : (사람 ? 상대닉네임(열린상대아이디) : (창 && 창.dataset.peerName ? 창.dataset.peerName : "학생"));
+  이름버튼.disabled = 정지 || !사람;
+  이름버튼.dataset.publicId = 정지 || !사람 ? "" : 열린상대아이디;
+  document.getElementById("chat-peer-meta").textContent = 정지 || !사람 ? "" : "행정학과 · " + 사람.학년 + "학년";
   메시지잠금(!!정지);
+}
 
-  기록.textContent = "";
-  let 이전날 = "";
-  (대화.메시지 || []).forEach(function (메시지) {
-    const 시각 = new Date(메시지.시간);
-    const 날 = 날짜키(시각);
-    if (날 !== 이전날) {
-      기록.appendChild(날짜줄(시각));
-      이전날 = 날;
-    }
-    기록.appendChild(말풍선(메시지, 메시지.보낸학번 === 학생.학번, 시각));
-  });
-  기록.scrollTop = 기록.scrollHeight;
+// 이미 그린 id는 다시 그리지 않는다. 실시간으로 내 메시지가 한 번 더 와도 걸러진다.
+function 메시지붙이기(메시지, 스크롤) {
+  if (!메시지 || !메시지.id || 보인메시지[메시지.id]) {
+    return false;
+  }
+  const 기록 = document.getElementById("chat-log");
+  const 학생 = 로그인한학생가져오기();
+  if (!기록 || !학생) {
+    return false;
+  }
+  보인메시지[메시지.id] = true;
+  const 시각 = new Date(메시지.createdAt);
+  const 날 = 날짜키(시각);
+  if (날 !== 마지막날) {
+    기록.appendChild(날짜줄(시각));
+    마지막날 = 날;
+  }
+  기록.appendChild(말풍선(메시지, 메시지.senderId === 내공개아이디(학생), 시각));
+  if (스크롤) {
+    기록.scrollTop = 기록.scrollHeight;
+  }
+  return true;
 }
 
 function 날짜줄(시각) {
@@ -320,12 +480,13 @@ function 날짜줄(시각) {
 function 말풍선(메시지, 내것인가, 시각) {
   const 줄 = document.createElement("div");
   줄.className = "chat-bubble-row" + (내것인가 ? " is-mine" : "");
+  줄.dataset.messageId = 메시지.id;
   const 풍선 = document.createElement("p");
   풍선.className = "chat-bubble";
-  풍선.textContent = 메시지.내용;
+  풍선.textContent = 메시지.body;
   const 시간 = document.createElement("span");
   시간.className = "chat-bubble-time";
-  시간.textContent = 두자리(시각.getHours()) + ":" + 두자리(시각.getMinutes());
+  시간.textContent = 채팅시각(시각);
   줄.append(풍선, 시간);
   return 줄;
 }
@@ -333,75 +494,70 @@ function 말풍선(메시지, 내것인가, 시각) {
 function 보내기시도() {
   const 학생 = 로그인한학생가져오기();
   const 칸 = document.getElementById("chat-input");
-  if (!학생 || !칸 || !열린대화아이디) {
+  const 내아이디 = 내공개아이디(학생);
+  if (!학생 || !칸 || !열린방아이디 || !내아이디 || 보내는중) {
     return;
   }
   const 내용 = 칸.value.trim();
   if (!내용 || 칸.disabled) {
     return;
   }
-  const 대화 = 대화하나(열린대화아이디);
-  const 상대 = 대화 ? 학생찾기(상대학번(대화, 학생.학번)) : null;
-  if (상대 && typeof 정지중인가 === "function" && 정지중인가(상대.공개아이디)) {
+  if (정지된상대인가(열린상대아이디)) {
     return;
   }
-  칸.value = "";
-  메시지추가(열린대화아이디, 학생.학번, 내용);
-  대화내용그리기();
-  채팅목록그리기();
-  자동답장예약(열린대화아이디, 상대학번(대화하나(열린대화아이디), 학생.학번));
+  if (내용.length > 1000) {
+    보내기오류(보내기실패문구);
+    return;
+  }
+  보내는중 = true;
+  보내기버튼막기(true);
+  보내기오류("");
+  const 이방 = 열린방아이디;
+  sendMessage(이방, 내아이디, 내용).then(function (메시지) {
+    if (열린방아이디 === 이방) {
+      칸.value = "";
+      if (기록준비) {
+        메시지붙이기(메시지, true);
+      } else {
+        대기메시지.push(메시지);
+      }
+    }
+    채팅목록그리기();
+  }).catch(function () {
+    if (열린방아이디 === 이방) {
+      보내기오류(보내기실패문구);
+    }
+  }).then(function () {
+    보내는중 = false;
+    if (열린방아이디 === 이방) {
+      보내기버튼막기(정지된상대인가(열린상대아이디));
+    }
+  });
+}
+
+function 보내기오류(글) {
+  const 칸 = document.getElementById("chat-send-error");
+  if (!칸) {
+    return;
+  }
+  칸.hidden = !글;
+  칸.textContent = 글 || "";
+}
+
+function 보내기버튼막기(막기) {
+  const 버튼 = document.querySelector(".chat-send");
+  if (버튼) {
+    버튼.disabled = !!막기;
+  }
 }
 
 function 메시지잠금(잠금) {
   const 칸 = document.getElementById("chat-input");
-  const 버튼 = document.querySelector(".chat-send");
   if (칸) {
     칸.disabled = 잠금;
     칸.placeholder = 잠금 ? "메시지를 보낼 수 없어요" : "메시지를 입력하세요";
   }
-  if (버튼) {
-    버튼.disabled = 잠금;
-  }
-}
-
-function 자동답장예약(대화아이디, 상대학번값) {
-  const 상대 = 학생찾기(상대학번값);
-  if (!AUTO_REPLY || !상대학번값 || (상대 && typeof 정지중인가 === "function" && 정지중인가(상대.공개아이디))) {
-    return;
-  }
-  const 기다림 = 1000 + Math.floor(Math.random() * 1000);
-  const 첫번째 = setTimeout(function () {
-    if (열린대화아이디 === 대화아이디) {
-      입력중표시(true);
-    }
-    const 작성 = 2000 + Math.floor(Math.random() * 1000);
-    const 두번째 = setTimeout(function () {
-      const 문장 = 자동답장문장[Math.floor(Math.random() * 자동답장문장.length)];
-      메시지추가(대화아이디, 상대학번값, 문장);
-      if (열린대화아이디 === 대화아이디) {
-        상대메시지읽음(대화아이디, 로그인한학생가져오기().학번);
-        입력중표시(false);
-        대화내용그리기();
-      }
-      채팅목록그리기();
-    }, 작성);
-    답장타이머.push(두번째);
-  }, 기다림);
-  답장타이머.push(첫번째);
-}
-
-function 답장멈추기() {
-  답장타이머.forEach(function (번호) {
-    clearTimeout(번호);
-  });
-  답장타이머 = [];
-}
-
-function 입력중표시(보임) {
-  const 글 = document.getElementById("chat-typing");
-  if (글) {
-    글.hidden = !보임;
-  }
+  보내기버튼막기(잠금 || 보내는중);
 }
 
 function 학생고르기준비() {
@@ -438,7 +594,8 @@ function 학생고르기준비() {
 
 function 학생고르기열기() {
   const 학생 = 로그인한학생가져오기();
-  if (!학생) {
+  const 내아이디 = 내공개아이디(학생);
+  if (!학생 || !내아이디) {
     return;
   }
   if (typeof 패널닫기 === "function") {
@@ -448,7 +605,7 @@ function 학생고르기열기() {
   목록.textContent = "";
   const 명단 = (typeof 학생명단 === "undefined" ? [] : 학생명단)
     .filter(function (사람) {
-      return 사람.학번 !== 학생.학번 && (typeof 정지중인가 !== "function" || !정지중인가(사람.공개아이디));
+      return 사람.공개아이디 !== 내아이디 && !정지된상대인가(사람.공개아이디);
     })
     .slice()
     .sort(function (가, 나) {
@@ -467,9 +624,8 @@ function 학생고르기열기() {
     소속.textContent = "행정학과 · " + 사람.학년 + "학년";
     버튼.append(이름, 소속);
     버튼.addEventListener("click", function () {
-      const 대화 = 대화열거나만들기(학생.학번, 사람.학번);
       학생고르기닫기();
-      대화창열기(대화.id);
+      새대화열기(내아이디, 사람.공개아이디);
     });
     목록.appendChild(버튼);
   });
@@ -483,49 +639,37 @@ function 학생고르기닫기() {
   }
 }
 
-function 시연되돌리기() {
-  const 확인 = window.confirm("시연 대화를 처음 상태로 되돌릴까요?");
-  if (!확인) {
-    return;
-  }
-  답장멈추기();
-  시연대화초기화();
-  대화창닫기();
-  채팅목록그리기();
-}
+// Supabase에서는 화면에서 대화를 지우지 않는다. 시연 초기화는 쓰지 않는다.
+// function 시연되돌리기() {
+//   const 확인 = window.confirm("시연 대화를 처음 상태로 되돌릴까요?");
+//   if (!확인) {
+//     return;
+//   }
+//   대화창닫기();
+//   채팅목록그리기();
+// }
 
-function 학생찾기(학번) {
-  const 명단 = typeof 학생명단 === "undefined" ? [] : 학생명단;
-  return 명단.find(function (사람) {
-    return 사람.학번 === 학번;
-  }) || null;
-}
-
-function 닉첫글자(학생) {
-  if (!학생 || !학생.닉네임) {
+function 닉첫글자(이름) {
+  if (!이름) {
     return "?";
   }
-  return 학생.닉네임.trim().charAt(0);
+  return String(이름).trim().charAt(0);
 }
 
-function 상대시간(시각, 지금) {
-  const 차이 = 지금.getTime() - 시각.getTime();
-  if (차이 < 60000) {
-    return "방금";
+function 채팅시각(시각, 지금) {
+  const 기준 = 지금 || new Date();
+  if (Number.isNaN(시각.getTime())) {
+    return "";
   }
-  if (차이 < 3600000) {
-    return Math.floor(차이 / 60000) + "분 전";
+  const 같은날 = 시각.getFullYear() === 기준.getFullYear()
+    && 시각.getMonth() === 기준.getMonth()
+    && 시각.getDate() === 기준.getDate();
+  if (같은날) {
+    const 시 = 시각.getHours();
+    const 열두 = 시 % 12 || 12;
+    return (시 < 12 ? "오전 " : "오후 ") + 열두 + ":" + 두자리(시각.getMinutes());
   }
-  const 오늘 = new Date(지금.getFullYear(), 지금.getMonth(), 지금.getDate());
-  const 그날 = new Date(시각.getFullYear(), 시각.getMonth(), 시각.getDate());
-  const 일수 = Math.round((오늘.getTime() - 그날.getTime()) / 86400000);
-  if (일수 <= 0) {
-    return Math.max(1, Math.floor(차이 / 3600000)) + "시간 전";
-  }
-  if (일수 === 1) {
-    return "어제";
-  }
-  return 두자리(시각.getMonth() + 1) + "." + 두자리(시각.getDate());
+  return (시각.getMonth() + 1) + "월 " + 시각.getDate() + "일";
 }
 
 function 날짜키(시각) {
