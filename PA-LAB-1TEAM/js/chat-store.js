@@ -18,17 +18,46 @@ function 중복오류인가(오류) {
   return !!(오류 && String(오류.code) === "23505");
 }
 
+function 안내문장인가(글) {
+  const 본문 = String(글 || "");
+  return 본문.indexOf("님이 단톡방을 만들었어요") !== -1
+    || 본문.indexOf("을 초대했어요") !== -1
+    || 본문.indexOf("님이 나갔어요") !== -1
+    || 본문.indexOf("님이 나갔습니다") !== -1;
+}
+
 function 메시지모양(행) {
   if (!행) {
     return null;
   }
+  const 본문 = 행.body || "";
   return {
     id: 행.id,
     roomId: 행.room_id,
     senderId: 행.sender_id,
-    body: 행.body || "",
-    createdAt: 행.created_at
+    body: 본문,
+    createdAt: 행.created_at,
+    kind: 행.kind === "system" || (!행.kind && 안내문장인가(본문)) ? "system" : (행.kind || "text")
   };
+}
+
+function 종류열이없나(오류) {
+  return !!(오류 && String(오류.message || "").indexOf("kind") !== -1);
+}
+
+function 정원오류인가(오류) {
+  const 글 = 오류 ? String(오류.message || "") + String(오류.details || "") : "";
+  return 글.indexOf("ROOM_FULL") !== -1;
+}
+
+// kind 열이 생기기 전에도 메시지를 읽을 수 있게, 없으면 그 열을 빼서 다시 묻는다.
+function 메시지조회(구성) {
+  return 구성("id, room_id, sender_id, body, created_at, kind").then(function (결과) {
+    if (결과.error && 종류열이없나(결과.error)) {
+      return 구성("id, room_id, sender_id, body, created_at");
+    }
+    return 결과;
+  });
 }
 
 // 공개용 아이디로 이 브라우저에 있는 닉네임만 찾는다. 서버로 학번을 보내지 않는다.
@@ -56,17 +85,32 @@ async function 디엠방찾기(키) {
   return 결과.data || null;
 }
 
-// 이미 있으면 넘어가고, 없으면 넣는다. 동시에 넣어 중복이면 있는 멤버를 쓴다.
+// 이미 있는 사람은 다시 넣지 않는다. 정원이 찬 방에 한 번 더 넣으면 ROOM_FULL이 난다.
 async function 멤버보장(방아이디, 아이디들) {
   const 클라이언트 = 채팅클라이언트();
+  const 현재 = await 클라이언트.from("room_members").select("user_id").eq("room_id", 방아이디);
+  if (현재.error) {
+    throw 현재.error;
+  }
+  const 있는사람 = {};
+  (현재.data || []).forEach(function (행) {
+    있는사람[행.user_id] = true;
+  });
   for (let i = 0; i < 아이디들.length; i += 1) {
+    if (있는사람[아이디들[i]]) {
+      continue;
+    }
     const 결과 = await 클라이언트.from("room_members").insert({
       room_id: 방아이디,
       user_id: 아이디들[i]
     });
     if (결과.error && !중복오류인가(결과.error)) {
+      if (정원오류인가(결과.error)) {
+        throw new Error("대화방 정원이 가득 찼어요");
+      }
       throw 결과.error;
     }
+    있는사람[아이디들[i]] = true;
   }
 }
 
@@ -132,12 +176,14 @@ async function listMyRooms(myId) {
   if (멤버결과.error) {
     throw 멤버결과.error;
   }
-  const 메시지결과 = await 클라이언트
-    .from("messages")
-    .select("id, room_id, sender_id, body, created_at")
-    .in("room_id", 방아이디들)
-    .order("created_at", { ascending: false })
-    .limit(1000);
+  const 메시지결과 = await 메시지조회(function (열) {
+    return 클라이언트
+      .from("messages")
+      .select(열)
+      .in("room_id", 방아이디들)
+      .order("created_at", { ascending: false })
+      .limit(1000);
+  });
   if (메시지결과.error) {
     throw 메시지결과.error;
   }
@@ -147,7 +193,9 @@ async function listMyRooms(myId) {
     읽은시각[항목.room_id] = 항목.last_read_at || "";
   });
   const 상대아이디 = {};
+  const 인원수 = {};
   (멤버결과.data || []).forEach(function (항목) {
+    인원수[항목.room_id] = (인원수[항목.room_id] || 0) + 1;
     if (항목.user_id === myId) {
       return;
     }
@@ -163,8 +211,9 @@ async function listMyRooms(myId) {
     }
     const 기준 = 읽은시각[행.room_id];
     const 남이보냄 = 행.sender_id !== myId;
+    const 안내 = 행.kind === "system";
     const 이후 = !기준 || new Date(행.created_at).getTime() > new Date(기준).getTime();
-    if (남이보냄 && 이후) {
+    if (남이보냄 && 이후 && !안내) {
       안읽음[행.room_id] = (안읽음[행.room_id] || 0) + 1;
     }
   });
@@ -179,6 +228,7 @@ async function listMyRooms(myId) {
       contestId: 방.contest_id || "",
       otherId: 방.type === "dm" ? 상대 : "",
       otherName: 방.type === "dm" ? (공개아이디닉네임(상대) || "학생") : (방.title || "단체 대화"),
+      memberCount: 인원수[방.id] || 0,
       lastMessage: 최근,
       unread: 안읽음[방.id] || 0,
       lastActivity: 최근 ? 최근.createdAt : 방.created_at
@@ -188,37 +238,113 @@ async function listMyRooms(myId) {
   });
 }
 
-async function getMessages(roomId) {
-  const 결과 = await 채팅클라이언트()
-    .from("messages")
-    .select("id, room_id, sender_id, body, created_at")
-    .eq("room_id", roomId)
-    .order("created_at", { ascending: false })
-    .limit(50);
+async function getMessages(roomId, myId) {
+  let 들어온시각 = "";
+  if (myId) {
+    const 방 = await 채팅클라이언트().from("rooms").select("type").eq("id", roomId).maybeSingle();
+    if (방.error) {
+      throw 방.error;
+    }
+    if (방.data && 방.data.type === "group") {
+      const 나 = await 채팅클라이언트()
+        .from("room_members")
+        .select("joined_at")
+        .eq("room_id", roomId)
+        .eq("user_id", myId)
+        .maybeSingle();
+      if (나.error) {
+        throw 나.error;
+      }
+      들어온시각 = 나.data && 나.data.joined_at ? 나.data.joined_at : "";
+    }
+  }
+  const 결과 = await 메시지조회(function (열) {
+    let 질문 = 채팅클라이언트().from("messages").select(열).eq("room_id", roomId);
+    if (들어온시각) {
+      질문 = 질문.gte("created_at", 들어온시각);
+    }
+    return 질문.order("created_at", { ascending: false }).limit(50);
+  });
   if (결과.error) {
     throw 결과.error;
   }
   return (결과.data || []).slice().reverse().map(메시지모양);
 }
 
-async function sendMessage(roomId, senderId, body) {
+async function sendMessage(roomId, senderId, body, kind) {
   const 글 = String(body || "").trim();
+  const 종류 = kind === "system" ? "system" : "text";
   if (글.length < 1 || 글.length > 1000) {
     throw new Error("메시지 길이가 맞지 않아요");
   }
-  const 결과 = await 채팅클라이언트()
-    .from("messages")
-    .insert({
-      room_id: roomId,
-      sender_id: senderId,
-      body: 글
-    })
-    .select("id, room_id, sender_id, body, created_at")
-    .single();
+  const 결과 = await 메시지조회(function (열) {
+    return 채팅클라이언트()
+      .from("messages")
+      .insert({
+        room_id: roomId,
+        sender_id: senderId,
+        body: 글,
+        kind: 종류
+      })
+      .select(열)
+      .single();
+  });
+  if (결과.error && 종류열이없나(결과.error)) {
+    const 다시 = await 채팅클라이언트()
+      .from("messages")
+      .insert({
+        room_id: roomId,
+        sender_id: senderId,
+        body: 글
+      })
+      .select("id, room_id, sender_id, body, created_at")
+      .single();
+    if (다시.error) {
+      throw 다시.error;
+    }
+    return 메시지모양(다시.data);
+  }
   if (결과.error) {
     throw 결과.error;
   }
   return 메시지모양(결과.data);
+}
+
+// 단톡방 참여자 줄만 지운다. 안내 메시지는 화면에서 먼저 보낸다.
+async function leaveRoom(roomId, myId) {
+  if (!roomId || !myId) {
+    throw new Error("나갈 방이 없어요");
+  }
+  const 클라이언트 = 채팅클라이언트();
+  const 결과 = await 클라이언트
+    .from("room_members")
+    .delete()
+    .eq("room_id", roomId)
+    .eq("user_id", myId);
+  if (결과.error) {
+    throw 결과.error;
+  }
+  // 권한이 없으면 오류 없이 0줄만 지워진다. 아직 남아 있으면 실패한 것이다.
+  const 확인 = await 클라이언트
+    .from("room_members")
+    .select("user_id")
+    .eq("room_id", roomId)
+    .eq("user_id", myId);
+  if (확인.error) {
+    throw 확인.error;
+  }
+  if (확인.data && 확인.data.length > 0) {
+    throw new Error("나가지 못했어요. 다시 시도해 주세요.");
+  }
+}
+
+// 안내를 남기고 나간다. 새 화면은 leaveRoom을 직접 부른다.
+async function leaveGroupRoom(roomId, myId, notice) {
+  const 글 = String(notice || "").trim();
+  if (글) {
+    await sendMessage(roomId, myId, 글, "system");
+  }
+  await leaveRoom(roomId, myId);
 }
 
 async function markRead(roomId, myId) {
@@ -282,27 +408,99 @@ function subscribeMyRooms(myId, onChange) {
   };
 }
 
-// 단톡방. 이번 화면에는 버튼을 두지 않고 함수만 둔다.
-async function createGroupRoom(title, memberIds, contestId) {
-  const 참여자 = (memberIds || []).filter(function (아이디) {
-    return !!아이디;
-  });
-  if (참여자.length === 0) {
-    throw new Error("참여자가 없어요");
-  }
+async function getRoomMembers(roomId) {
   const 결과 = await 채팅클라이언트()
+    .from("room_members")
+    .select("user_id")
+    .eq("room_id", roomId);
+  if (결과.error) {
+    throw 결과.error;
+  }
+  return (결과.data || []).map(function (행) {
+    return 행.user_id;
+  });
+}
+
+function 초대문장(초대한사람, 대상들) {
+  const 이름 = 대상들.map(function (아이디) {
+    return (공개아이디닉네임(아이디) || "학생") + "님";
+  }).join(", ");
+  return (공개아이디닉네임(초대한사람) || "학생") + "님이 " + 이름 + "을 초대했어요";
+}
+
+// 단톡방을 만들고 안내 메시지를 남긴다. 참여자는 만든 사람을 포함해 4명까지다.
+async function createGroupRoom(creatorId, memberIds, title) {
+  const 참여자 = [];
+  function 담기(아이디) {
+    if (아이디 && 참여자.indexOf(아이디) === -1) {
+      참여자.push(아이디);
+    }
+  }
+  담기(creatorId);
+  (memberIds || []).forEach(담기);
+  if (참여자.length > 4) {
+    throw new Error("단톡방은 최대 4명까지예요.");
+  }
+  if (참여자.length < 2) {
+    throw new Error("함께할 학생을 골라 주세요");
+  }
+  const 제목 = String(title || "").trim() || 참여자.map(function (아이디) {
+    return 공개아이디닉네임(아이디) || "학생";
+  }).join(", ");
+  const 고르는열 = "id, type, title, contest_id, dm_key, created_by, created_at";
+  let 결과 = await 채팅클라이언트()
     .from("rooms")
     .insert({
       type: "group",
-      title: title || "",
-      contest_id: contestId || null,
-      created_by: 참여자[0]
+      title: 제목,
+      max_members: 4,
+      created_by: creatorId
     })
-    .select("id, type, title, contest_id, dm_key, created_by, created_at")
+    .select(고르는열)
     .single();
+  // 최대 인원 열이 아직 안 보여도 단톡방은 만든다. 4명 제한은 초대한 화면에서 막는다.
+  if (결과.error && String(결과.error.message || "").indexOf("max_members") !== -1) {
+    결과 = await 채팅클라이언트()
+      .from("rooms")
+      .insert({
+        type: "group",
+        title: 제목,
+        created_by: creatorId
+      })
+      .select(고르는열)
+      .single();
+  }
   if (결과.error) {
     throw 결과.error;
   }
   await 멤버보장(결과.data.id, 참여자);
+  await sendMessage(결과.data.id, creatorId, (공개아이디닉네임(creatorId) || "학생") + "님이 단톡방을 만들었어요", "system");
   return 결과.data;
+}
+
+// 같은 단톡방에 학생을 더한다. 4명이 넘으면 안내 문구로 막는다.
+async function inviteToRoom(roomId, inviterId, newIds) {
+  const 현재 = await getRoomMembers(roomId);
+  const 새사람 = [];
+  (newIds || []).forEach(function (아이디) {
+    if (아이디 && 현재.indexOf(아이디) === -1 && 새사람.indexOf(아이디) === -1) {
+      새사람.push(아이디);
+    }
+  });
+  if (새사람.length === 0) {
+    return 현재;
+  }
+  if (현재.length + 새사람.length > 4) {
+    throw new Error("정원(4명)이 다 찼어요.");
+  }
+  try {
+    await 멤버보장(roomId, 새사람);
+  } catch (오류) {
+    if (정원오류인가(오류) || (오류 && String(오류.message || "").indexOf("정원") !== -1)) {
+      throw new Error("정원(4명)이 다 찼어요.");
+    }
+    throw 오류;
+  }
+  await sendMessage(roomId, inviterId, 초대문장(inviterId, 새사람), "system");
+  return getRoomMembers(roomId);
 }

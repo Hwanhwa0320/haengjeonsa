@@ -5,6 +5,10 @@ const 보내기실패문구 = "메시지를 보내지 못했어요. 다시 시�
 
 let 열린방아이디 = "";
 let 열린상대아이디 = "";
+let 열린방종류 = "";
+let 열린인원 = 0;
+let 열린멤버 = [];
+let 고른초대 = {};
 let 보인메시지 = {};
 let 마지막날 = "";
 let 기록준비 = false;
@@ -29,6 +33,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
   대화창준비();
   학생고르기준비();
+  초대창준비();
+  참여자창준비();
   document.getElementById("new-chat").addEventListener("click", 학생고르기열기);
   목록구독끄기 = subscribeMyRooms(내아이디, function () {
     채팅목록그리기();
@@ -145,7 +151,12 @@ function 채팅줄(방, 지금) {
 
   const 아이콘 = document.createElement("span");
   아이콘.className = "chat-avatar";
-  아이콘.textContent = 닉첫글자(방.otherName);
+  if (방.type === "group") {
+    아이콘.classList.add("chat-avatar-group");
+    아이콘.appendChild(여러사람아이콘());
+  } else {
+    아이콘.textContent = 닉첫글자(방.otherName);
+  }
 
   const 본문 = document.createElement("span");
   본문.className = "chat-row-body";
@@ -154,7 +165,9 @@ function 채팅줄(방, 지금) {
   위.className = "chat-row-top";
   const 이름 = document.createElement("span");
   이름.className = "chat-row-name";
-  이름.textContent = 방.otherName || "학생";
+  이름.textContent = 방.type === "group"
+    ? (방.otherName || "단체 대화") + " " + (방.memberCount || 0) + "/4"
+    : (방.otherName || "학생");
   const 시간 = document.createElement("span");
   시간.className = "chat-row-time";
   시간.textContent = 마지막 ? 채팅시각(new Date(마지막.createdAt), 지금) : "";
@@ -176,7 +189,7 @@ function 채팅줄(방, 지금) {
   본문.append(위, 아래);
   버튼.append(아이콘, 본문);
   버튼.addEventListener("click", function () {
-    대화창열기(방.id, 방.otherId, 방.otherName);
+    대화창열기(방.id, 방.otherId, 방.otherName, 방.type);
   });
   return 버튼;
 }
@@ -194,7 +207,12 @@ function 대화창준비() {
   이름.type = "button";
   이름.id = "chat-peer-name";
   이름.className = "chat-peer-name";
-  이름.addEventListener("click", function () {
+  이름.addEventListener("click", function (이벤트) {
+    if (열린방종류 === "group") {
+      이벤트.preventDefault();
+      참여자창열기();
+      return;
+    }
     const 공개아이디 = 이름.dataset.publicId;
     if (공개아이디) {
       window.location.href = "profile.html?id=" + encodeURIComponent(공개아이디);
@@ -207,6 +225,13 @@ function 대화창준비() {
 
   const 도구 = document.createElement("div");
   도구.className = "chat-window-tools";
+  const 초대 = document.createElement("button");
+  초대.type = "button";
+  초대.id = "chat-invite";
+  초대.className = "chat-invite";
+  초대.setAttribute("aria-label", "초대하기");
+  초대.appendChild(사람추가아이콘());
+  초대.addEventListener("click", 초대버튼누름);
   const 더보기 = document.createElement("button");
   더보기.type = "button";
   더보기.className = "chat-more";
@@ -229,7 +254,18 @@ function 대화창준비() {
       신고창열기(공개아이디);
     }
   });
-  메뉴.appendChild(신고);
+  const 참여자메뉴 = document.createElement("button");
+  참여자메뉴.type = "button";
+  참여자메뉴.id = "chat-members-menu";
+  참여자메뉴.className = "report-text";
+  참여자메뉴.hidden = true;
+  참여자메뉴.textContent = "참여자";
+  참여자메뉴.addEventListener("click", function () {
+    메뉴.hidden = true;
+    더보기.setAttribute("aria-expanded", "false");
+    참여자창열기();
+  });
+  메뉴.append(참여자메뉴, 신고);
   더보기.addEventListener("click", function (이벤트) {
     이벤트.stopPropagation();
     const 열림 = 메뉴.hidden;
@@ -246,7 +282,7 @@ function 대화창준비() {
   닫기.setAttribute("aria-label", "대화 닫기");
   닫기.textContent = "×";
   닫기.addEventListener("click", 대화창닫기);
-  도구.append(더보기, 메뉴, 닫기);
+  도구.append(초대, 더보기, 메뉴, 닫기);
   머리.append(글, 도구);
 
   const 안내 = document.createElement("p");
@@ -287,7 +323,29 @@ function 대화창준비() {
     보내기시도();
   });
 
-  창.append(머리, 안내, 기록, 입력줄);
+  const 질문 = document.createElement("div");
+  질문.id = "chat-ask";
+  질문.className = "chat-ask";
+  질문.hidden = true;
+  const 질문글 = document.createElement("p");
+  질문글.id = "chat-ask-text";
+  const 질문버튼 = document.createElement("div");
+  질문버튼.className = "chat-ask-actions";
+  const 질문확인 = document.createElement("button");
+  질문확인.type = "button";
+  질문확인.id = "chat-ask-yes";
+  질문확인.className = "primary-button";
+  질문확인.textContent = "나가기";
+  const 질문취소 = document.createElement("button");
+  질문취소.type = "button";
+  질문취소.className = "ghost-button";
+  질문취소.textContent = "취소";
+  질문취소.addEventListener("click", function () {
+    질문.hidden = true;
+  });
+  질문버튼.append(질문취소, 질문확인);
+  질문.append(질문글, 질문버튼);
+  창.append(머리, 안내, 기록, 질문, 입력줄);
   document.body.appendChild(창);
 }
 
@@ -317,7 +375,7 @@ function 있던방만열기(내아이디, 상대아이디) {
     if (!있던방) {
       return;
     }
-    대화창열기(있던방.id, 상대아이디, "이용이 제한된 학생");
+    대화창열기(있던방.id, 상대아이디, "이용이 제한된 학생", 있던방.type);
   }).catch(function () {
     연결실패표시(document.getElementById("chat-preview"));
   });
@@ -328,13 +386,13 @@ function 새대화열기(내아이디, 상대아이디) {
     return;
   }
   getOrCreateDmRoom(내아이디, 상대아이디).then(function (방) {
-    대화창열기(방.id, 상대아이디, 상대닉네임(상대아이디));
+    대화창열기(방.id, 상대아이디, 상대닉네임(상대아이디), 방.type);
   }).catch(function () {
     연결실패표시(document.getElementById("chat-preview"));
   });
 }
 
-function 대화창열기(방아이디, 상대아이디, 표시이름) {
+function 대화창열기(방아이디, 상대아이디, 표시이름, 종류) {
   const 학생 = 로그인한학생가져오기();
   const 내아이디 = 내공개아이디(학생);
   if (!학생 || !내아이디 || !방아이디) {
@@ -347,6 +405,9 @@ function 대화창열기(방아이디, 상대아이디, 표시이름) {
   방구독끄기();
   열린방아이디 = 방아이디;
   열린상대아이디 = 상대아이디 || "";
+  열린방종류 = 종류 || "";
+  열린인원 = 0;
+  열린멤버 = [];
   보인메시지 = {};
   마지막날 = "";
   기록준비 = false;
@@ -361,7 +422,7 @@ function 대화창열기(방아이디, 상대아이디, 표시이름) {
   기록.textContent = "";
 
   const 이방 = 방아이디;
-  getMessages(이방).then(function (메시지들) {
+  getMessages(이방, 내아이디).then(function (메시지들) {
     if (열린방아이디 !== 이방) {
       return;
     }
@@ -400,13 +461,17 @@ function 대화창열기(방아이디, 상대아이디, 표시이름) {
       return;
     }
     const 새로붙음 = 메시지붙이기(메시지, true);
-    if (새로붙음 && 메시지.senderId !== 내아이디) {
+    if (메시지.kind === "system") {
+      인원다시읽기(이방);
+    }
+    if (새로붙음 && 메시지.senderId !== 내아이디 && 메시지.kind !== "system") {
       markRead(이방, 내아이디).then(function () {
         채팅목록그리기();
       }).catch(function () {});
     }
   });
 
+  인원다시읽기(이방);
   const 입력 = document.getElementById("chat-input");
   if (입력 && !입력.disabled) {
     입력.focus();
@@ -418,11 +483,20 @@ function 대화창닫기() {
   방구독끄기 = function () {};
   열린방아이디 = "";
   열린상대아이디 = "";
+  열린방종류 = "";
+  열린인원 = 0;
+  열린멤버 = [];
   보인메시지 = {};
   마지막날 = "";
   기록준비 = false;
   대기메시지 = [];
   보내는중 = false;
+  const 질문층 = document.getElementById("chat-ask");
+  if (질문층) {
+    질문층.hidden = true;
+  }
+  초대창닫기();
+  참여자창닫기();
   const 창 = document.getElementById("chat-window");
   if (창) {
     창.hidden = true;
@@ -435,14 +509,34 @@ function 대화머리그리기() {
   const 사람 = 상대학생(열린상대아이디);
   const 이름버튼 = document.getElementById("chat-peer-name");
   const 창 = document.getElementById("chat-window");
+  const 단체 = 열린방종류 === "group";
+  const 초대 = document.getElementById("chat-invite");
   if (창) {
-    창.dataset.publicId = 정지 ? "" : 열린상대아이디;
+    창.dataset.publicId = 단체 || 정지 ? "" : 열린상대아이디;
   }
-  이름버튼.textContent = 정지 ? "이용이 제한된 학생" : (사람 ? 상대닉네임(열린상대아이디) : (창 && 창.dataset.peerName ? 창.dataset.peerName : "학생"));
-  이름버튼.disabled = 정지 || !사람;
-  이름버튼.dataset.publicId = 정지 || !사람 ? "" : 열린상대아이디;
-  document.getElementById("chat-peer-meta").textContent = 정지 || !사람 ? "" : "행정학과 · " + 사람.학년 + "학년";
-  메시지잠금(!!정지);
+  const 참여자메뉴 = document.getElementById("chat-members-menu");
+  if (참여자메뉴) {
+    참여자메뉴.hidden = !단체;
+  }
+  if (단체) {
+    const 제목 = (창 && 창.dataset.peerName) || "단체 대화";
+    이름버튼.textContent = 제목 + " " + 열린인원 + "/4";
+    이름버튼.disabled = false;
+    이름버튼.dataset.publicId = "";
+    document.getElementById("chat-peer-meta").textContent = "";
+  } else {
+    이름버튼.textContent = 정지 ? "이용이 제한된 학생" : (사람 ? 상대닉네임(열린상대아이디) : (창 && 창.dataset.peerName ? 창.dataset.peerName : "학생"));
+    이름버튼.disabled = 정지 || !사람;
+    이름버튼.dataset.publicId = 정지 || !사람 ? "" : 열린상대아이디;
+    document.getElementById("chat-peer-meta").textContent = 정지 || !사람 ? "" : "행정학과 · " + 사람.학년 + "학년";
+  }
+  if (초대) {
+    const 가득 = 단체 && 열린인원 >= 4;
+    초대.disabled = false;
+    초대.classList.toggle("is-dim", 가득);
+    초대.setAttribute("aria-disabled", 가득 ? "true" : "false");
+  }
+  메시지잠금(단체 ? false : !!정지);
 }
 
 // 이미 그린 id는 다시 그리지 않는다. 실시간으로 내 메시지가 한 번 더 와도 걸러진다.
@@ -462,7 +556,11 @@ function 메시지붙이기(메시지, 스크롤) {
     기록.appendChild(날짜줄(시각));
     마지막날 = 날;
   }
-  기록.appendChild(말풍선(메시지, 메시지.senderId === 내공개아이디(학생), 시각));
+  if (메시지.kind === "system") {
+    기록.appendChild(안내줄(메시지.body));
+  } else {
+    기록.appendChild(말풍선(메시지, 메시지.senderId === 내공개아이디(학생), 시각));
+  }
   if (스크롤) {
     기록.scrollTop = 기록.scrollHeight;
   }
@@ -477,6 +575,66 @@ function 날짜줄(시각) {
   return 줄;
 }
 
+function 안내줄(글) {
+  const 줄 = document.createElement("p");
+  줄.className = "chat-system";
+  줄.textContent = 글 || "";
+  return 줄;
+}
+
+function 나가기시도() {
+  const 학생 = 로그인한학생가져오기();
+  const 내아이디 = 내공개아이디(학생);
+  if (!학생 || !내아이디 || !열린방아이디 || 열린방종류 !== "group" || 보내는중) {
+    return;
+  }
+  const 확인 = document.getElementById("member-confirm");
+  if (확인) {
+    확인.hidden = false;
+  }
+}
+
+function 나가기확정() {
+  const 학생 = 로그인한학생가져오기();
+  const 내아이디 = 내공개아이디(학생);
+  const 이방 = 열린방아이디;
+  if (!학생 || !내아이디 || !이방 || 열린방종류 !== "group" || 보내는중) {
+    return;
+  }
+  const 확인 = document.getElementById("member-confirm");
+  if (확인) {
+    확인.hidden = true;
+  }
+  보내는중 = true;
+  sendMessage(이방, 내아이디, 상대닉네임(내아이디) + "님이 나갔어요", "system").then(function () {
+    return leaveRoom(이방, 내아이디);
+  }).then(function () {
+    if (열린방아이디 === 이방) {
+      대화창닫기();
+    }
+    채팅목록그리기();
+  }).catch(function () {
+    참여자오류("나가지 못했어요. 다시 시도해 주세요.");
+  }).then(function () {
+    보내는중 = false;
+  });
+}
+
+function 화면질문(글, 확인) {
+  const 층 = document.getElementById("chat-ask");
+  const 문구 = document.getElementById("chat-ask-text");
+  const 버튼 = document.getElementById("chat-ask-yes");
+  if (!층 || !문구 || !버튼) {
+    return;
+  }
+  문구.textContent = 글;
+  층.hidden = false;
+  버튼.onclick = function () {
+    층.hidden = true;
+    확인();
+  };
+}
+
 function 말풍선(메시지, 내것인가, 시각) {
   const 줄 = document.createElement("div");
   줄.className = "chat-bubble-row" + (내것인가 ? " is-mine" : "");
@@ -487,7 +645,17 @@ function 말풍선(메시지, 내것인가, 시각) {
   const 시간 = document.createElement("span");
   시간.className = "chat-bubble-time";
   시간.textContent = 채팅시각(시각);
-  줄.append(풍선, 시간);
+  if (열린방종류 === "group" && !내것인가) {
+    const 묶음 = document.createElement("div");
+    묶음.className = "chat-bubble-stack";
+    const 보낸이 = document.createElement("span");
+    보낸이.className = "chat-sender";
+    보낸이.textContent = 상대닉네임(메시지.senderId);
+    묶음.append(보낸이, 풍선);
+    줄.append(묶음, 시간);
+  } else {
+    줄.append(풍선, 시간);
+  }
   return 줄;
 }
 
@@ -648,6 +816,408 @@ function 학생고르기닫기() {
 //   대화창닫기();
 //   채팅목록그리기();
 // }
+
+function 참여자창준비() {
+  const 배경 = document.createElement("div");
+  배경.id = "member-modal";
+  배경.className = "chat-picker";
+  배경.hidden = true;
+  배경.addEventListener("mousedown", function (이벤트) {
+    if (이벤트.target === 배경) {
+      참여자창닫기();
+    }
+  });
+  const 상자 = document.createElement("div");
+  상자.className = "chat-picker-card member-card";
+  const 머리 = document.createElement("div");
+  머리.className = "chat-picker-head";
+  const 제목 = document.createElement("h2");
+  제목.textContent = "참여자";
+  const 닫기 = document.createElement("button");
+  닫기.type = "button";
+  닫기.className = "chat-close";
+  닫기.setAttribute("aria-label", "닫기");
+  닫기.textContent = "×";
+  닫기.addEventListener("click", 참여자창닫기);
+  머리.append(제목, 닫기);
+  const 목록 = document.createElement("div");
+  목록.id = "member-list";
+  목록.className = "member-list";
+  const 오류 = document.createElement("p");
+  오류.id = "member-error";
+  오류.className = "invite-error";
+  오류.hidden = true;
+  const 나가기 = document.createElement("button");
+  나가기.type = "button";
+  나가기.className = "member-leave";
+  나가기.textContent = "단톡방 나가기";
+  나가기.addEventListener("click", 나가기시도);
+  const 확인 = document.createElement("div");
+  확인.id = "member-confirm";
+  확인.className = "member-confirm";
+  확인.hidden = true;
+  const 확인글 = document.createElement("p");
+  확인글.textContent = "단톡방에서 나갈까요? 나가면 이 방의 대화를 더 볼 수 없어요.";
+  const 확인버튼 = document.createElement("div");
+  확인버튼.className = "chat-ask-actions";
+  const 취소 = document.createElement("button");
+  취소.type = "button";
+  취소.className = "ghost-button";
+  취소.textContent = "취소";
+  취소.addEventListener("click", function () {
+    확인.hidden = true;
+  });
+  const 확정 = document.createElement("button");
+  확정.type = "button";
+  확정.className = "member-leave";
+  확정.textContent = "나가기";
+  확정.addEventListener("click", 나가기확정);
+  확인버튼.append(취소, 확정);
+  확인.append(확인글, 확인버튼);
+  상자.append(머리, 목록, 오류, 나가기, 확인);
+  배경.appendChild(상자);
+  document.body.appendChild(배경);
+}
+
+function 참여자창열기() {
+  if (열린방종류 !== "group") {
+    return;
+  }
+  참여자오류("");
+  const 확인 = document.getElementById("member-confirm");
+  if (확인) {
+    확인.hidden = true;
+  }
+  참여자목록그리기();
+  const 창 = document.getElementById("member-modal");
+  if (창) {
+    창.hidden = false;
+  }
+}
+
+function 참여자창닫기() {
+  const 창 = document.getElementById("member-modal");
+  if (창) {
+    창.hidden = true;
+  }
+  const 확인 = document.getElementById("member-confirm");
+  if (확인) {
+    확인.hidden = true;
+  }
+}
+
+function 참여자오류(글) {
+  const 칸 = document.getElementById("member-error");
+  if (!칸) {
+    return;
+  }
+  칸.hidden = !글;
+  칸.textContent = 글 || "";
+}
+
+function 참여자목록그리기() {
+  const 목록 = document.getElementById("member-list");
+  if (!목록) {
+    return;
+  }
+  목록.textContent = "";
+  열린멤버.forEach(function (아이디) {
+    const 링크 = document.createElement("a");
+    링크.className = "member-row";
+    링크.href = "profile.html?id=" + encodeURIComponent(아이디);
+    링크.textContent = 상대닉네임(아이디);
+    목록.appendChild(링크);
+  });
+}
+
+function 인원다시읽기(방아이디) {
+  if (!방아이디 || typeof getRoomMembers !== "function") {
+    return;
+  }
+  getRoomMembers(방아이디).then(function (목록) {
+    if (열린방아이디 !== 방아이디) {
+      return;
+    }
+    열린멤버 = 목록 || [];
+    열린인원 = 열린멤버.length;
+    대화머리그리기();
+    참여자목록그리기();
+  }).catch(function () {});
+}
+
+function 초대버튼누름() {
+  if (열린방종류 === "group" && 열린인원 >= 4) {
+    보내기오류("정원(4명)이 다 찼어요.");
+    return;
+  }
+  if (열린방종류 !== "group" && 정지된상대인가(열린상대아이디)) {
+    보내기오류("이용이 제한된 학생과는 단톡방을 만들 수 없어요.");
+    return;
+  }
+  초대창열기();
+}
+
+function 초대창준비() {
+  const 배경 = document.createElement("div");
+  배경.id = "invite-modal";
+  배경.className = "chat-picker";
+  배경.hidden = true;
+  배경.addEventListener("click", function (이벤트) {
+    if (이벤트.target === 배경) {
+      초대창닫기();
+    }
+  });
+  const 상자 = document.createElement("div");
+  상자.className = "chat-picker-card invite-card";
+  const 머리 = document.createElement("div");
+  머리.className = "chat-picker-head";
+  const 제목 = document.createElement("h2");
+  제목.textContent = "초대하기";
+  const 닫기 = document.createElement("button");
+  닫기.type = "button";
+  닫기.className = "chat-close";
+  닫기.setAttribute("aria-label", "닫기");
+  닫기.textContent = "×";
+  닫기.addEventListener("click", 초대창닫기);
+  머리.append(제목, 닫기);
+
+  const 검색 = document.createElement("input");
+  검색.id = "invite-search";
+  검색.className = "invite-search";
+  검색.type = "search";
+  검색.placeholder = "닉네임으로 찾기";
+  검색.setAttribute("aria-label", "닉네임으로 찾기");
+  검색.addEventListener("input", 초대목록그리기);
+
+  const 이름칸 = document.createElement("input");
+  이름칸.id = "invite-title";
+  이름칸.className = "invite-title";
+  이름칸.type = "text";
+  이름칸.maxLength = 20;
+  이름칸.placeholder = "단톡방 이름 (선택, 20자 이내)";
+  이름칸.setAttribute("aria-label", "단톡방 이름");
+
+  const 오류 = document.createElement("p");
+  오류.id = "invite-error";
+  오류.className = "invite-error";
+  오류.hidden = true;
+
+  const 목록 = document.createElement("div");
+  목록.id = "invite-list";
+  목록.className = "invite-list";
+
+  const 확인 = document.createElement("button");
+  확인.type = "button";
+  확인.id = "invite-submit";
+  확인.className = "primary-button";
+  확인.textContent = "초대하기";
+  확인.addEventListener("click", 초대확정);
+
+  상자.append(머리, 검색, 이름칸, 오류, 목록, 확인);
+  배경.appendChild(상자);
+  document.body.appendChild(배경);
+}
+
+function 초대창열기() {
+  고른초대 = {};
+  const 검색 = document.getElementById("invite-search");
+  const 이름칸 = document.getElementById("invite-title");
+  if (검색) {
+    검색.value = "";
+  }
+  if (이름칸) {
+    이름칸.value = "";
+    이름칸.hidden = 열린방종류 === "group";
+  }
+  초대오류("");
+  초대목록그리기();
+  const 창 = document.getElementById("invite-modal");
+  if (창) {
+    창.hidden = false;
+  }
+}
+
+function 초대창닫기() {
+  const 창 = document.getElementById("invite-modal");
+  if (창) {
+    창.hidden = true;
+  }
+}
+
+function 초대오류(글) {
+  const 칸 = document.getElementById("invite-error");
+  if (!칸) {
+    return;
+  }
+  칸.hidden = !글;
+  칸.textContent = 글 || "";
+}
+
+function 고른초대수() {
+  return Object.keys(고른초대).filter(function (아이디) {
+    return 고른초대[아이디];
+  }).length;
+}
+
+function 초대기준인원() {
+  if (열린방종류 === "group") {
+    return 열린인원;
+  }
+  return 열린상대아이디 ? 2 : 1;
+}
+
+function 학생한줄(사람) {
+  const 원본 = typeof 프로필원본 === "function" ? 프로필원본(사람) : 사람;
+  return 원본.소개 || "";
+}
+
+function 초대목록그리기() {
+  const 목록 = document.getElementById("invite-list");
+  const 검색칸 = document.getElementById("invite-search");
+  if (!목록) {
+    return;
+  }
+  // 시연용. 나중에 찜·대화한 학생으로 좁힐 수 있음
+  const 검색 = 검색칸 ? 검색칸.value.trim() : "";
+  const 학생 = 로그인한학생가져오기();
+  const 내아이디 = 내공개아이디(학생);
+  const 이미 = {};
+  열린멤버.forEach(function (아이디) {
+    이미[아이디] = true;
+  });
+  if (열린방종류 !== "group" && 열린상대아이디) {
+    이미[열린상대아이디] = true;
+  }
+  const 남은자리 = 4 - 초대기준인원();
+  const 고른수 = 고른초대수();
+  목록.textContent = "";
+  (typeof 학생명단 === "undefined" ? [] : 학생명단).filter(function (사람) {
+    if (!사람.공개아이디 || 사람.공개아이디 === 내아이디 || 이미[사람.공개아이디]) {
+      return false;
+    }
+    if (정지된상대인가(사람.공개아이디)) {
+      return false;
+    }
+    if (검색 && 사람.닉네임.indexOf(검색) === -1) {
+      return false;
+    }
+    return true;
+  }).forEach(function (사람) {
+    const 행 = document.createElement("label");
+    행.className = "invite-row";
+    const 체크 = document.createElement("input");
+    체크.type = "checkbox";
+    체크.checked = !!고른초대[사람.공개아이디];
+    체크.disabled = !체크.checked && 고른수 >= 남은자리;
+    체크.addEventListener("change", function () {
+      if (체크.checked && 고른초대수() >= 남은자리) {
+        체크.checked = false;
+        초대오류("단톡방은 최대 4명까지예요.");
+        return;
+      }
+      고른초대[사람.공개아이디] = 체크.checked;
+      if (!체크.checked) {
+        delete 고른초대[사람.공개아이디];
+      }
+      초대오류("");
+      초대목록그리기();
+    });
+    행.addEventListener("click", function (이벤트) {
+      if (!체크.disabled) {
+        return;
+      }
+      이벤트.preventDefault();
+      초대오류("단톡방은 최대 4명까지예요.");
+    });
+    const 글 = document.createElement("span");
+    글.className = "invite-person";
+    const 이름 = document.createElement("span");
+    이름.className = "chat-row-name";
+    이름.textContent = 사람.닉네임;
+    const 소개 = document.createElement("span");
+    소개.className = "invite-intro";
+    소개.textContent = 학생한줄(사람);
+    글.append(이름, 소개);
+    행.append(체크, 글);
+    목록.appendChild(행);
+  });
+}
+
+function 초대확정() {
+  const 학생 = 로그인한학생가져오기();
+  const 내아이디 = 내공개아이디(학생);
+  const 선택 = Object.keys(고른초대).filter(function (아이디) {
+    return 고른초대[아이디];
+  });
+  if (!내아이디 || 선택.length === 0) {
+    초대오류("초대할 학생을 골라 주세요.");
+    return;
+  }
+  if (초대기준인원() + 선택.length > 4) {
+    초대오류("단톡방은 최대 4명까지예요.");
+    return;
+  }
+  if (열린방종류 === "group") {
+    inviteToRoom(열린방아이디, 내아이디, 선택).then(function (멤버) {
+      열린멤버 = 멤버 || 열린멤버;
+      열린인원 = 열린멤버.length;
+      대화머리그리기();
+      초대창닫기();
+      채팅목록그리기();
+    }).catch(function (오류) {
+      const 글 = 오류 && 오류.message ? 오류.message : "";
+      초대오류(글.indexOf("정원") !== -1 ? "정원(4명)이 다 찼어요." : "초대하지 못했어요. 잠시 후 다시 시도해 주세요.");
+    });
+    return;
+  }
+  const 이름칸 = document.getElementById("invite-title");
+  const 입력이름 = 이름칸 ? 이름칸.value.trim().slice(0, 20) : "";
+  const 멤버 = [내아이디];
+  if (열린상대아이디) {
+    멤버.push(열린상대아이디);
+  }
+  선택.forEach(function (아이디) {
+    if (멤버.indexOf(아이디) === -1) {
+      멤버.push(아이디);
+    }
+  });
+  const 제목 = 입력이름 || 멤버.map(function (아이디) {
+    return 상대닉네임(아이디);
+  }).join(", ");
+  createGroupRoom(내아이디, 멤버, 제목).then(function (방) {
+    초대창닫기();
+    대화창열기(방.id, "", 방.title || 제목, "group");
+    채팅목록그리기();
+  }).catch(function (오류) {
+    const 글 = 오류 && 오류.message ? 오류.message : "";
+    초대오류(글.indexOf("4명") !== -1 ? 글 : "단톡방을 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
+  });
+}
+
+function 사람추가아이콘() {
+  const 그림 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  그림.setAttribute("viewBox", "0 0 24 24");
+  그림.setAttribute("aria-hidden", "true");
+  const 사람 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  사람.setAttribute("fill", "currentColor");
+  사람.setAttribute("d", "M8.5 11a3 3 0 1 0-3-3 3 3 0 0 0 3 3zm0 1.5c-2.6 0-5 1.4-5 3.2V17h7.2v-1.3c0-1.4.9-2.6 2.3-3.1-1.2-.7-2.7-1.1-4.5-1.1z");
+  const 더하기 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  더하기.setAttribute("fill", "currentColor");
+  더하기.setAttribute("d", "M17 10h2v3h3v2h-3v3h-2v-3h-3v-2h3z");
+  그림.append(사람, 더하기);
+  return 그림;
+}
+
+function 여러사람아이콘() {
+  const 그림 = document.createElementNS("http://www.w3.org/2000/svg", "svg");
+  그림.setAttribute("viewBox", "0 0 24 24");
+  그림.setAttribute("aria-hidden", "true");
+  const 모양 = document.createElementNS("http://www.w3.org/2000/svg", "path");
+  모양.setAttribute("fill", "currentColor");
+  모양.setAttribute("d", "M8 11a2.6 2.6 0 1 0-2.6-2.6A2.6 2.6 0 0 0 8 11zm7-1.2a2.2 2.2 0 1 0-2.2-2.2 2.2 2.2 0 0 0 2.2 2.2zM8 12.2c-2.5 0-4.6 1.3-4.6 3V17h6.4v-.8c0-1 .6-1.9 1.6-2.5-.9-.3-2-.5-3.4-.5zm6.2.2c-.5 0-1 .1-1.4.2 1.2.7 2 1.8 2 3.1V17H20v-1.4c0-1.6-2.1-2.8-4.6-2.8-.4 0-.8 0-1.2.1z");
+  그림.appendChild(모양);
+  return 그림;
+}
 
 function 닉첫글자(이름) {
   if (!이름) {
