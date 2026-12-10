@@ -205,9 +205,14 @@ async function listMyRooms(myId) {
   });
   const 마지막 = {};
   const 안읽음 = {};
+  const 글있음 = {};
   (메시지결과.data || []).forEach(function (행) {
+    const 모양 = 메시지모양(행);
+    if (모양 && 모양.kind === "text") {
+      글있음[행.room_id] = true;
+    }
     if (!마지막[행.room_id]) {
-      마지막[행.room_id] = 메시지모양(행);
+      마지막[행.room_id] = 모양;
     }
     const 기준 = 읽은시각[행.room_id];
     const 남이보냄 = 행.sender_id !== myId;
@@ -218,7 +223,10 @@ async function listMyRooms(myId) {
     }
   });
 
-  return (방결과.data || []).map(function (방) {
+  // 1:1은 일반 메시지가 있어야 목록에 남긴다. 단톡방은 그대로 보여 준다. 방은 지우지 않는다.
+  return (방결과.data || []).filter(function (방) {
+    return 방.type !== "dm" || 글있음[방.id];
+  }).map(function (방) {
     const 상대 = 상대아이디[방.id] || "";
     const 최근 = 마지막[방.id] || null;
     return {

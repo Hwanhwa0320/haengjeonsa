@@ -43,6 +43,13 @@
               <button id="add-contest" class="primary-button" type="button">공모전 추가</button>
             </div>
             <p id="contest-admin-message" class="message" hidden></p>
+            <div id="contest-delete" class="contest-duplicate" hidden>
+              <p id="contest-delete-text"></p>
+              <div class="admin-form-actions">
+                <button id="contest-delete-no" class="ghost-button" type="button">취소</button>
+                <button id="contest-delete-yes" class="primary-button" type="button">삭제</button>
+              </div>
+            </div>
             <div class="admin-table-wrap">
               <table class="admin-table">
                 <thead>
@@ -68,7 +75,7 @@
 
           <div id="contest-form-view" hidden>
             <div class="admin-toolbar">
-              <h1 class="admin-title">공모전 추가</h1>
+              <h1 id="contest-form-title" class="admin-title">공모전 추가</h1>
             </div>
             <form id="contest-form" class="admin-form" novalidate>
               <div class="field" id="field-name">

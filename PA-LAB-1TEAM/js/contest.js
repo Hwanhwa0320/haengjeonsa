@@ -39,11 +39,11 @@ function 없는공고() {
   const 상자 = document.createElement("section");
   상자.className = "detail-empty";
   const 안내 = document.createElement("p");
-  안내.textContent = "공고를 찾을 수 없어요";
+  안내.textContent = "찾을 수 없는 공모전이에요.";
   const 버튼 = document.createElement("a");
   버튼.className = "ghost-button";
   버튼.href = "home.html";
-  버튼.textContent = "목록으로";
+  버튼.textContent = "홈으로";
   상자.append(안내, 버튼);
   return 상자;
 }

@@ -43,13 +43,13 @@ document.addEventListener("DOMContentLoaded", function () {
 function 화면준비() {
   const 화면 = document.getElementById("matching-page");
   if (!매칭공모전 || typeof getContest !== "function") {
-    오류보이기("공고를 찾을 수 없어요");
+    오류보이기("찾을 수 없는 공모전이에요.");
     화면.hidden = false;
     return;
   }
   getContest(매칭공모전).then(function (공모전) {
     if (!공모전) {
-      오류보이기("공고를 찾을 수 없어요");
+      오류보이기("찾을 수 없는 공모전이에요.");
       return;
     }
     document.getElementById("match-contest-name").textContent = 공모전.이름 || "";
@@ -234,6 +234,10 @@ function 오류보이기(글) {
   구역("match-empty", true);
   구역("match-error", false);
   document.getElementById("match-error-text").textContent = 글;
+  const 홈 = document.getElementById("match-error-home");
+  if (홈) {
+    홈.hidden = 글 !== "찾을 수 없는 공모전이에요.";
+  }
 }
 
 function 구역(아이디, 숨김) {

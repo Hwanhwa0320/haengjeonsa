@@ -456,6 +456,7 @@ function 대화창열기(방아이디, 상대아이디, 표시이름, 종류) {
     (메시지들 || []).forEach(function (메시지) {
       메시지붙이기(메시지, false);
     });
+    빈대화안내();
     기록준비 = true;
     대기메시지.forEach(function (메시지) {
       메시지붙이기(메시지, false);
@@ -577,6 +578,7 @@ function 메시지붙이기(메시지, 스크롤) {
     return false;
   }
   보인메시지[메시지.id] = true;
+  빈대화안내지우기();
   const 시각 = new Date(메시지.createdAt);
   const 날 = 날짜키(시각);
   if (날 !== 마지막날) {
@@ -592,6 +594,27 @@ function 메시지붙이기(메시지, 스크롤) {
     기록.scrollTop = 기록.scrollHeight;
   }
   return true;
+}
+
+function 빈대화안내() {
+  if (열린방종류 !== "dm") {
+    return;
+  }
+  const 기록 = document.getElementById("chat-log");
+  if (!기록 || 기록.querySelector(".chat-bubble, .chat-system, .chat-start-hint")) {
+    return;
+  }
+  const 글 = document.createElement("p");
+  글.className = "chat-start-hint";
+  글.textContent = "첫 메시지를 보내 대화를 시작해 보세요.";
+  기록.appendChild(글);
+}
+
+function 빈대화안내지우기() {
+  const 안내 = document.querySelector(".chat-start-hint");
+  if (안내) {
+    안내.remove();
+  }
 }
 
 function 날짜줄(시각) {

@@ -1812,6 +1812,18 @@ body.cart-open {
   padding: var(--space-2);
 }
 
+.chat-start-hint {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 100%;
+  margin: 0;
+  color: var(--color-text-faint);
+  font-size: 14px;
+  line-height: 1.5;
+  text-align: center;
+}
+
 .chat-date,
 .chat-system {
   margin: var(--space-2) 0 var(--space-1);
@@ -2239,8 +2251,16 @@ body.cart-open {
   border-bottom: 0;
 }
 
+.admin-row-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  max-width: 240px;
+}
+
 .admin-delete,
-.admin-hide {
+.admin-hide,
+.admin-edit {
   min-height: 32px;
   padding: 4px 12px;
   font-size: 13px;

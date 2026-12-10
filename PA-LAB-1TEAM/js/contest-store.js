@@ -90,13 +90,22 @@ async function getContestsForAdmin() {
   return 추가;
 }
 
-async function saveAdminContest(데이터) {
+async function saveAdminContest(데이터, 아이디) {
   if (typeof 관리자함수 !== "function") {
     throw new Error(공모전저장실패문구);
   }
   return 관리자함수("admin_save_contest", {
-    p_id: null,
+    p_id: 아이디 || null,
     p_data: 데이터
+  });
+}
+
+async function deleteAdminContest(아이디) {
+  if (typeof 관리자함수 !== "function") {
+    throw new Error(공모전저장실패문구);
+  }
+  return 관리자함수("admin_delete_contest", {
+    p_id: 아이디
   });
 }
 
