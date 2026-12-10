@@ -1,6 +1,6 @@
 // 공모전을 담은 뒤 팀원을 추천하는 화면.
-// 이번 단계의 추천은 규칙으로 고른다. AI가 들어올 자리는 pickWithAI이다.
-// 학번, 이름, 생년월일, 점수, 순위는 화면에 넣지 않는다.
+// pickWithAI가 Edge Function match-team에 후보를 보내고, 실패하면 fallbackPick을 쓴다.
+// 학번, 이름, 생년월일, 닉네임, 점수, 순위는 서버로 보내지 않는다.
 
 const 매칭기록키 = "행정사_매칭본학생";
 const 매칭연결문구 = "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
@@ -61,7 +61,7 @@ function 화면준비() {
       });
       return getProfiles(아이디들).then(function (맵) {
         매칭후보맵 = 맵 || {};
-        결과보이기(기록.이번, 기록.넓힘, false);
+        결과보이기(기록.이번, 기록.넓힘, false, !!기록.ai);
       });
     }
     시작화면보이기();
@@ -120,10 +120,11 @@ function 추천시작(이어서) {
     (후보 || []).forEach(function (사람) {
       매칭후보맵[사람.id] = 사람.profile;
     });
-    const 검사 = checkAIResult(pickWithAI(매칭나, 후보), 후보);
-    const 고름 = 검사 || fallbackPick(매칭나, 후보);
-    return 기다림.then(function () {
-      return { 고름: 고름, 넓힘: !!(후보 && 후보.넓혀서찾음) };
+    return pickWithAI(매칭나, 후보, 고른성격.slice()).then(function (ai답) {
+      const 합침 = 추천합치기(매칭나, 후보, checkAIResult(ai답, 후보));
+      return 기다림.then(function () {
+        return { 고름: 합침.목록, 넓힘: !!(후보 && 후보.넓혀서찾음), ai: 합침.ai };
+      });
     });
   }).then(function (결과) {
     const 기록 = 기록읽기(매칭공모전);
@@ -139,8 +140,9 @@ function 추천시작(이어서) {
     });
     기록.이번 = 이번;
     기록.넓힘 = 결과.넓힘;
+    기록.ai = !!결과.ai;
     기록저장(매칭공모전, 기록);
-    결과보이기(이번, 결과.넓힘, true);
+    결과보이기(이번, 결과.넓힘, true, !!결과.ai);
   }).catch(function () {
     오류보이기(매칭연결문구);
   }).then(function () {
@@ -185,7 +187,7 @@ function 찾기중보이기() {
   구역("match-loading", false);
 }
 
-function 결과보이기(목록, 넓힘, 스크롤) {
+function 결과보이기(목록, 넓힘, 스크롤, ai사용) {
   구역("match-form", true);
   구역("match-loading", true);
   구역("match-empty", true);
@@ -193,6 +195,13 @@ function 결과보이기(목록, 넓힘, 스크롤) {
   구역("match-result", false);
   const 안내 = document.getElementById("match-wide");
   안내.hidden = !넓힘;
+  const 출처 = document.getElementById("match-source");
+  if (출처) {
+    출처.hidden = false;
+    출처.textContent = ai사용
+      ? "AI가 프로필을 분석해 추천했어요. 참고용이에요."
+      : "지금은 AI 대신 기본 규칙으로 추천했어요.";
+  }
   const 격자 = document.getElementById("match-grid");
   격자.textContent = "";
   목록.forEach(function (항목) {
@@ -267,7 +276,8 @@ function 기록읽기(공모전) {
     return {
       본: Array.isArray(값.본) ? 값.본.filter(function (아이디) { return typeof 아이디 === "string"; }) : [],
       이번: Array.isArray(값.이번) ? 값.이번 : [],
-      넓힘: !!값.넓힘
+      넓힘: !!값.넓힘,
+      ai: !!값.ai
     };
   } catch (오류) {
     return 빈값;
@@ -347,9 +357,126 @@ async function filterCandidates(me, contestId, wantedTraits, excludeIds) {
   return 넓힘;
 }
 
-// 8-B에서 Gemini 연결. 돌려줄 형식: [{ id, reason }] 최대 5개
-function pickWithAI(me, candidates) {
-  return null;
+// match-team에 후보만 보낸다. 키는 이 파일에 두지 않는다.
+// 15초 안에 성공 답이 없으면 null. 화면 오류는 띄우지 않고, 코드만 남긴다.
+async function pickWithAI(me, candidates, wantedTraits) {
+  if (!window.sb || !window.sb.functions || typeof window.sb.functions.invoke !== "function") {
+    console.warn("AI_FAIL");
+    return null;
+  }
+  const 후보 = (candidates || []).filter(function (사람) {
+    return 사람 && 사람.id;
+  }).slice(0, 30);
+  const body = {
+    me: 매칭본문(me),
+    candidates: 후보.map(function (사람) {
+      const 항목 = 매칭본문(사람.profile);
+      항목.id = 사람.id;
+      return 항목;
+    }),
+    wantedTraits: (wantedTraits || []).filter(function (문구) {
+      return typeof 문구 === "string" && 문구;
+    }).slice(0, 2)
+  };
+  try {
+    const 결과 = await 시간안에(
+      window.sb.functions.invoke("match-team", { body: body }),
+      15000
+    );
+    const 데이터 = 결과 && 결과.data;
+    if (데이터 && 데이터.ok === true && Array.isArray(데이터.picks) && 데이터.picks.length) {
+      return 데이터.picks;
+    }
+    console.warn(데이터 && 데이터.ok === false ? 안전한코드(데이터.error) : "AI_FAIL");
+    return null;
+  } catch (오류) {
+    console.warn(오류 && 오류.message === "TIMEOUT" ? "TIMEOUT" : "AI_FAIL");
+    return null;
+  }
+}
+
+function 매칭본문(프로필) {
+  const 연락 = ((프로필 && 프로필.연락수단) || []).filter(function (값) {
+    return typeof 값 === "string" && 값;
+  });
+  return {
+    strengths: 글자만(프로필 && 프로필.강점),
+    times: 시간목록(프로필),
+    traits: 글자만(프로필 && 프로필.성격),
+    contact: 연락.join(", "),
+    intro: typeof (프로필 && 프로필.소개) === "string" ? 프로필.소개.trim() : ""
+  };
+}
+
+function 글자만(목록) {
+  return (목록 || []).filter(function (값) {
+    return typeof 값 === "string" && 값;
+  });
+}
+
+function 안전한코드(값) {
+  const 글 = typeof 값 === "string" ? 값.trim() : "";
+  if (/^[A-Za-z0-9_]{1,40}$/.test(글)) {
+    return 글;
+  }
+  return "AI_FAIL";
+}
+
+function 시간안에(작업, 밀리초) {
+  return new Promise(function (성공, 실패) {
+    let 끝 = false;
+    const 타이머 = setTimeout(function () {
+      if (끝) {
+        return;
+      }
+      끝 = true;
+      실패(new Error("TIMEOUT"));
+    }, 밀리초);
+    Promise.resolve(작업).then(function (값) {
+      if (끝) {
+        return;
+      }
+      끝 = true;
+      clearTimeout(타이머);
+      성공(값);
+    }).catch(function (오류) {
+      if (끝) {
+        return;
+      }
+      끝 = true;
+      clearTimeout(타이머);
+      실패(오류);
+    });
+  });
+}
+
+// AI가 4명보다 적게 골랐고 남은 후보가 있으면 규칙 추천으로 5명까지 채운다.
+function 추천합치기(나, 후보, 검사) {
+  if (!검사 || !검사.length) {
+    return { 목록: fallbackPick(나, 후보), ai: false };
+  }
+  if (검사.length >= 4) {
+    return { 목록: 검사.slice(0, 5), ai: true };
+  }
+  const 골랐음 = {};
+  검사.forEach(function (항목) {
+    골랐음[항목.id] = true;
+  });
+  const 남은 = (후보 || []).filter(function (사람) {
+    return 사람 && !골랐음[사람.id];
+  });
+  const 목록 = 검사.slice(0, 5);
+  if (!남은.length) {
+    return { 목록: 목록, ai: true };
+  }
+  fallbackPick(나, 남은).forEach(function (항목) {
+    if (목록.length >= 5 || 골랐음[항목.id]) {
+      return;
+    }
+    목록.push(항목);
+    골랐음[항목.id] = true;
+  });
+  return { 목록: 목록, ai: true };
 }
 
 // 후보에 있는 아이디만, 이유는 80자 이내의 글만 남긴다. 쓸 수 없으면 null.
