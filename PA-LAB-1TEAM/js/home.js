@@ -31,10 +31,36 @@ function 메인화면채우기(학생) {
   document.getElementById("nickname").textContent = 학생.닉네임;
   document.getElementById("grade").textContent = "행정학과 · " + 학생.학년 + "학년";
   내정보불러오기(학생);
-  공모전카드그리기();
-  필터준비();
+  공모전영역준비();
   AI고지준비(학생);
   수정화면연결();
+}
+
+function 공모전영역준비() {
+  const 격자 = document.getElementById("contest-grid");
+  if (!격자) {
+    return;
+  }
+  if (typeof getAllContests !== "function") {
+    공모전불러오기실패(격자);
+    return;
+  }
+  getAllContests().then(function (목록) {
+    공모전카드그리기(목록);
+    필터준비(목록);
+  }).catch(function () {
+    공모전불러오기실패(격자);
+  });
+}
+
+function 공모전불러오기실패(격자) {
+  격자.textContent = "";
+  const 안내 = document.createElement("p");
+  안내.className = "empty-message";
+  안내.textContent = typeof 공모전연결문구 === "string"
+    ? 공모전연결문구
+    : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+  격자.appendChild(안내);
 }
 
 // 다른 기기에서 고친 닉네임이 왼쪽 내 정보에 보이게 한다.
@@ -48,6 +74,9 @@ function 내정보불러오기(학생) {
   getProfile(공개아이디).then(function (프로필) {
     if (프로필 && 프로필.닉네임) {
       이름.textContent = 프로필.닉네임;
+      if (typeof 상단닉네임표시 === "function") {
+        상단닉네임표시(프로필.닉네임);
+      }
     }
     const 안내 = document.getElementById("profile-load-error");
     if (안내) {
@@ -116,7 +145,7 @@ function AI고지남기기(학번) {
 }
 
 // 상태·구분·키워드 칩을 만들고, 검색과 초기화에 연결한다.
-function 필터준비() {
+function 필터준비(공모전들) {
   const 줄 = document.getElementById("contest-filters");
   const 입력칸 = document.getElementById("program-search");
   const 초기화 = document.getElementById("reset-filters");
@@ -131,7 +160,7 @@ function 필터준비() {
     필터묶음("구분", ["전체", "교내", "교외"], function (값) {
       필터상태.구분 = 값;
     }),
-    키워드묶음(),
+    키워드묶음(공모전들),
     임박칩()
   );
 
@@ -165,14 +194,14 @@ function 필터묶음(이름, 항목들, 고르기) {
 }
 
 // 공고에 들어 있는 키워드를 한 번씩만 칩으로 만든다. 여러 개 선택할 수 있다.
-function 키워드묶음() {
+function 키워드묶음(공모전들) {
   const 묶음 = document.createElement("div");
   묶음.className = "filter-group";
   묶음.setAttribute("role", "group");
   묶음.setAttribute("aria-label", "키워드");
 
   const 본적 = {};
-  보이는공모전목록().forEach(function (공모전) {
+  (공모전들 || []).forEach(function (공모전) {
     (공모전.키워드 || []).forEach(function (키워드) {
       if (본적[키워드]) {
         return;
@@ -294,21 +323,23 @@ function 공모전정렬(목록, 지금) {
 }
 
 // 정렬된 순서로 카드를 만든다. 카드를 누르면 상세 화면으로 이동한다.
-function 공모전카드그리기() {
+function 공모전카드그리기(목록) {
   const 격자 = document.getElementById("contest-grid");
-  const 목록 = 보이는공모전목록();
+  격자.textContent = "";
   const 지금 = new Date();
 
   공모전정렬(목록, 지금).forEach(function (공모전) {
     격자.appendChild(공모전카드만들기(공모전, 지금));
   });
+  if (typeof 카드담기글갱신 === "function") {
+    카드담기글갱신();
+  }
 }
 
 function 공모전카드만들기(공모전, 지금) {
   const 상태 = 접수상태(공모전, 지금);
-  const 카드 = document.createElement("a");
+  const 카드 = document.createElement("article");
   카드.className = "contest-card " + 상태클래스(상태);
-  카드.href = "contest.html?id=" + (공모전.id || "");
   const 키워드 = 공모전.키워드 || [];
   카드.dataset.status = 상태;
   카드.dataset.kind = 공모전.구분 || "";
@@ -316,7 +347,10 @@ function 공모전카드만들기(공모전, 지금) {
   카드.dataset.keywords = 키워드.join("\n");
   카드.dataset.search = [공모전.이름, 키워드.join(" "), 공모전.한줄소개 || ""].join("\n");
 
-  카드.appendChild(공모전이미지(공모전));
+  const 링크 = document.createElement("a");
+  링크.className = "contest-card-link";
+  링크.href = "contest.html?id=" + (공모전.id || "");
+  링크.appendChild(공모전이미지(공모전));
 
   const 본문 = document.createElement("div");
   본문.className = "contest-body";
@@ -363,7 +397,21 @@ function 공모전카드만들기(공모전, 지금) {
   인원.textContent = 인원글(공모전.인원);
 
   본문.append(상태줄, 이름, 기간, 키워드줄, 인원);
-  카드.appendChild(본문);
+  링크.appendChild(본문);
+  카드.appendChild(링크);
+  if (상태 !== "마감") {
+    const 담기 = document.createElement("button");
+    담기.type = "button";
+    담기.className = "contest-save";
+    담기.dataset.id = 공모전.id || "";
+    담기.textContent = "담기";
+    담기.addEventListener("click", function () {
+      if (typeof 담거나빼기 === "function") {
+        담거나빼기(공모전.id, 담기, true);
+      }
+    });
+    카드.appendChild(담기);
+  }
   return 카드;
 }
 

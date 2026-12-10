@@ -374,10 +374,36 @@
   gap: var(--space-2);
 }
 
-a.contest-card {
+a.contest-card,
+.contest-card-link {
   color: inherit;
   text-decoration: none;
   cursor: pointer;
+}
+
+.contest-card-link {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.contest-save {
+  margin: 0 var(--space-2) var(--space-2);
+  min-height: 40px;
+  border: 1px solid var(--color-main);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-main);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.contest-save:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 
 .contest-card {
@@ -801,6 +827,10 @@ a.contest-card {
 }
 
 .admin-seed {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: var(--space-1);
   margin-top: var(--space-3);
 }
 
@@ -1224,6 +1254,23 @@ body.cart-open {
   font-size: 14px;
   font-weight: 700;
   line-height: 1.4;
+}
+
+.cart-item-actions {
+  display: flex;
+  flex: 0 0 auto;
+  flex-direction: column;
+  gap: var(--space-1);
+  align-items: stretch;
+}
+
+.cart-match {
+  font-size: 12px;
+  font-weight: 700;
+  color: var(--color-main);
+  text-align: center;
+  text-decoration: none;
+  white-space: nowrap;
 }
 
 .cart-remove {
@@ -1714,13 +1761,24 @@ body.cart-open {
 
 .profile-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
   margin-top: var(--space-3);
+}
+
+.profile-actions .message {
+  flex: 1 1 100%;
+  margin: 0;
 }
 
 .profile-actions .primary-button,
 .profile-actions .ghost-button {
   flex: 1 1 0;
+}
+
+.profile-actions .primary-button.is-dim {
+  opacity: 0.45;
+  pointer-events: none;
 }
 
 .chat-peer-meta,
@@ -2181,7 +2239,8 @@ body.cart-open {
   border-bottom: 0;
 }
 
-.admin-delete {
+.admin-delete,
+.admin-hide {
   min-height: 32px;
   padding: 4px 12px;
   font-size: 13px;
@@ -2290,7 +2349,19 @@ body.cart-open {
 
 .admin-form-actions {
   display: flex;
+  flex-wrap: wrap;
   gap: var(--space-1);
+}
+
+.contest-duplicate {
+  padding: var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+}
+
+.contest-duplicate p {
+  margin: 0 0 var(--space-1);
 }
 
 .admin-form-actions .primary-button,
@@ -2468,5 +2539,113 @@ body.cart-open {
 
   .admin-title {
     font-size: 18px;
+  }
+}
+
+.match-wrap {
+  width: min(960px, calc(100% - 32px));
+  margin: 0 auto;
+  padding: var(--space-2) 0 var(--space-4);
+}
+
+.match-contest {
+  margin: var(--space-1) 0 var(--space-2);
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.match-panel h1 {
+  margin: 0 0 var(--space-1);
+  font-size: 22px;
+}
+
+.match-note,
+.match-loading-text {
+  margin: 0 0 var(--space-2);
+}
+
+.match-note {
+  color: var(--color-text-sub);
+  font-size: 14px;
+}
+
+.match-loading-text {
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.match-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.match-actions .primary-button,
+.match-actions .ghost-button {
+  flex: 1 1 160px;
+}
+
+.match-grid {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: var(--space-2);
+}
+
+.match-card {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-2);
+  background: var(--color-card);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-card);
+  color: inherit;
+  text-decoration: none;
+}
+
+.match-name,
+.match-intro,
+.match-reason-label,
+.match-reason {
+  margin: 0;
+}
+
+.match-name {
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.match-intro {
+  font-size: 14px;
+}
+
+.match-reason-label,
+.match-reason {
+  color: var(--color-text-sub);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+@media (min-width: 720px) {
+  .match-grid {
+    grid-template-columns: 1fr 1fr;
+  }
+}
+
+@media (min-width: 1020px) {
+  .match-grid {
+    grid-template-columns: 1fr 1fr 1fr;
+  }
+}
+
+@media (max-width: 360px) {
+  .match-wrap {
+    width: calc(100% - 16px);
+  }
+
+  .match-panel h1 {
+    font-size: 20px;
   }
 }

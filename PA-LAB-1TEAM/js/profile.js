@@ -10,7 +10,10 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const 화면 = document.getElementById("profile-page");
   const 영역 = document.getElementById("profile-view");
-  const 공개아이디 = new URLSearchParams(window.location.search).get("id");
+  const 주소 = new URLSearchParams(window.location.search);
+  const 공개아이디 = 주소.get("id");
+  const 매칭에서 = 주소.get("from") === "matching";
+  const 매칭공모전 = 주소.get("contest") || "";
   const 대상 = 공개아이디 ? 공개아이디로찾기(공개아이디) : 학번으로찾기(나.학번);
 
   if (!대상) {
@@ -21,24 +24,42 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   const 내프로필인가 = 대상.학번 === 나.학번;
-  if (!내프로필인가 && typeof 정지중인가 === "function" && 정지중인가(대상.공개아이디)) {
-    document.title = "행정사";
-    영역.appendChild(볼수없는프로필());
-    화면.hidden = false;
-    return;
-  }
 
   getProfile(대상.공개아이디).then(function (프로필) {
-    const 자료 = 카드자료(대상, 프로필);
+    return Promise.all([
+      getMyCart(대상.공개아이디).then(function (아이디들) {
+        return 아이디들;
+      }).catch(function () {
+        return null;
+      }),
+      getAllContests().catch(function () {
+        return null;
+      })
+    ]).then(function (결과) {
+      const 아이디들 = 결과[0];
+      const 공모전들 = 결과[1];
+      const 공모전 = 아이디들 && 공모전들 ? 공모전이름들(아이디들, 공모전들) : null;
+      return { 프로필: 프로필, 공모전: 공모전 };
+    });
+  }).then(function (묶음) {
+    const 자료 = 카드자료(대상, 묶음.프로필);
+    자료.준비공모전 = 묶음.공모전;
     document.title = (내프로필인가 ? "내 정보" : 자료.닉네임) + " | 행정사";
     const 도구 = document.getElementById("profile-toolbar");
     도구.hidden = false;
     if (!내프로필인가) {
       document.getElementById("profile-edit-link").hidden = true;
     }
+    if (매칭에서 && 매칭공모전) {
+      const 돌아가기 = 도구.querySelector("a.profile-link");
+      if (돌아가기) {
+        돌아가기.href = "matching.html?contest=" + encodeURIComponent(매칭공모전);
+        돌아가기.textContent = "← 추천 목록으로";
+      }
+    }
     const 카드 = 프로필카드만들기(자료);
     if (!내프로필인가) {
-      카드.appendChild(프로필버튼(나, 대상));
+      카드.appendChild(프로필버튼(나, 대상, 매칭에서));
       카드.appendChild(신고버튼(대상.공개아이디));
     }
     영역.appendChild(카드);
@@ -78,8 +99,10 @@ function 카드자료(사람, 원본) {
   };
 }
 
-function 공모전이름들(아이디들) {
-  const 목록 = 보이는공모전목록();
+function 공모전이름들(아이디들, 목록) {
+  if (!목록) {
+    return [];
+  }
   return (아이디들 || []).map(function (아이디) {
     const 공고 = 목록.find(function (항목) {
       return 항목.id === 아이디;
@@ -88,30 +111,106 @@ function 공모전이름들(아이디들) {
   }).filter(Boolean);
 }
 
-function 프로필버튼(나, 대상) {
+function 프로필버튼(나, 대상, 매칭에서) {
   const 줄 = document.createElement("div");
   줄.className = "profile-actions";
 
-  const 채팅 = document.createElement("a");
+  const 채팅 = document.createElement(매칭에서 ? "button" : "a");
   채팅.className = "primary-button";
-  채팅.href = "home.html?chat=" + encodeURIComponent(대상.공개아이디);
-  채팅.textContent = "채팅하기";
+  if (매칭에서) {
+    채팅.type = "button";
+    채팅.textContent = "대화 시작하기";
+  } else {
+    채팅.href = "home.html?chat=" + encodeURIComponent(대상.공개아이디);
+    채팅.textContent = "채팅하기";
+  }
+  if (typeof 정지확인 === "function") {
+    정지확인(대상.공개아이디).then(function (정지) {
+      if (정지 && 정지.suspended) {
+        채팅.classList.add("is-dim");
+        채팅.removeAttribute("href");
+        채팅.setAttribute("aria-disabled", "true");
+      }
+    }).catch(function () {
+      // 확인이 안 되면 사유를 보여 주지 않고 버튼만 둔다.
+    });
+  }
 
   const 찜 = document.createElement("button");
   찜.type = "button";
   찜.className = "ghost-button";
-  찜버튼글(찜, 찜했나(나.학번, 대상.공개아이디));
+  찜.disabled = true;
+  찜.textContent = "불러오는 중이에요";
+
+  const 안내 = document.createElement("p");
+  안내.className = "message";
+  안내.hidden = true;
+
+  const 내아이디 = 공개아이디확보(나);
+  if (매칭에서) {
+    찜.dataset.fromMatching = "true";
+    채팅.addEventListener("click", function () {
+      if (채팅.disabled || 채팅.getAttribute("aria-disabled") === "true") {
+        return;
+      }
+      채팅.disabled = true;
+      안내.hidden = true;
+      getOrCreateDmRoom(내아이디, 대상.공개아이디).then(function () {
+        window.location.href = "home.html?chat=" + encodeURIComponent(대상.공개아이디);
+      }).catch(function () {
+        안내.textContent = "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+        안내.hidden = false;
+        채팅.disabled = false;
+      });
+    });
+  }
   찜.addEventListener("click", function () {
-    const 켜짐 = 찜토글(나.학번, 대상.공개아이디);
-    찜버튼글(찜, 켜짐);
+    찜누르기(찜, 안내, 내아이디, 대상.공개아이디);
   });
 
-  줄.append(채팅, 찜);
+  if (typeof isLiked !== "function" || !내아이디) {
+    안내.textContent = typeof 찜연결문구 === "string" ? 찜연결문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+    안내.hidden = false;
+  } else {
+    isLiked(내아이디, 대상.공개아이디).then(function (켜짐) {
+      찜버튼글(찜, 켜짐);
+      찜.disabled = false;
+    }).catch(function () {
+      안내.textContent = typeof 찜연결문구 === "string" ? 찜연결문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+      안내.hidden = false;
+    });
+  }
+
+  줄.append(채팅, 찜, 안내);
   return 줄;
 }
 
+function 찜누르기(버튼, 안내, 내아이디, 상대아이디) {
+  if (버튼.disabled) {
+    return;
+  }
+  const 이전 = 버튼.getAttribute("aria-pressed") === "true";
+  버튼.disabled = true;
+  안내.hidden = true;
+  const 작업 = 이전 ? unlike(내아이디, 상대아이디) : like(내아이디, 상대아이디);
+  작업.then(function () {
+    찜버튼글(버튼, !이전);
+  }).catch(function () {
+    찜버튼글(버튼, 이전);
+    안내.textContent = typeof 찜실패문구 === "string" ? 찜실패문구 : "처리하지 못했어요. 다시 시도해 주세요.";
+    안내.hidden = false;
+  }).then(function () {
+    버튼.disabled = false;
+  });
+}
+
 function 찜버튼글(버튼, 켜짐) {
-  버튼.textContent = 켜짐 ? "♥ 찜했어요" : "♡ 찜하기";
+  const 매칭 = 버튼.dataset.fromMatching === "true";
+  if (매칭) {
+    버튼.textContent = 켜짐 ? "찜했어요" : "찜하기";
+  } else {
+    버튼.textContent = 켜짐 ? "♥ 찜했어요" : "♡ 찜하기";
+  }
   버튼.setAttribute("aria-pressed", 켜짐 ? "true" : "false");
 }
 

@@ -21,8 +21,37 @@ document.addEventListener("DOMContentLoaded", function () {
   폼준비();
   목록그리기();
   기본프로필버튼준비();
+  기본장바구니버튼준비();
   document.getElementById("admin-page").hidden = false;
 });
+
+function 기본장바구니버튼준비() {
+  const 버튼 = document.getElementById("seed-carts");
+  const 안내 = document.getElementById("seed-carts-message");
+  if (!버튼 || !안내) {
+    return;
+  }
+  버튼.addEventListener("click", function () {
+    if (typeof seedDefaultCarts !== "function") {
+      안내.textContent = "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+      안내.hidden = false;
+      return;
+    }
+    버튼.disabled = true;
+    안내.hidden = true;
+    seedDefaultCarts().then(function () {
+      안내.textContent = "기본 장바구니를 올렸어요. 이미 있던 내용은 그대로예요.";
+      안내.hidden = false;
+    }).catch(function () {
+      안내.textContent = typeof 장바구니연결문구 === "string"
+        ? 장바구니연결문구
+        : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+      안내.hidden = false;
+    }).then(function () {
+      버튼.disabled = false;
+    });
+  });
+}
 
 function 기본프로필버튼준비() {
   const 버튼 = document.getElementById("seed-profiles");
@@ -61,12 +90,27 @@ function 메뉴준비() {
   document.getElementById("add-contest").addEventListener("click", 추가열기);
   document.getElementById("cancel-contest").addEventListener("click", 목록열기);
   document.getElementById("contest-admin-rows").addEventListener("click", function (이벤트) {
-    const 버튼 = 이벤트.target.closest(".admin-delete");
-    if (!버튼) {
+    const 버튼 = 이벤트.target.closest(".admin-hide");
+    if (!버튼 || 버튼.disabled) {
       return;
     }
-    공모전삭제(버튼.dataset.id);
+    숨김바꾸기(버튼);
   });
+  const 같은이름취소 = document.getElementById("contest-duplicate-no");
+  const 같은이름추가 = document.getElementById("contest-duplicate-yes");
+  if (같은이름취소) {
+    같은이름취소.addEventListener("click", function () {
+      document.getElementById("contest-duplicate").hidden = true;
+    });
+  }
+  if (같은이름추가) {
+    같은이름추가.addEventListener("click", function () {
+      document.getElementById("contest-duplicate").hidden = true;
+      const 시작값 = document.getElementById("contest-start").value;
+      const 마감값 = document.getElementById("contest-end").value;
+      공모전저장(값("contest-name"), 시작값, 마감값);
+    });
+  }
 }
 
 function 메뉴전환(이름) {
@@ -92,6 +136,13 @@ function 추가열기() {
   document.getElementById("contest-list-view").hidden = true;
   document.getElementById("contest-form-view").hidden = false;
   document.getElementById("contest-name").focus();
+  if (typeof getAllContests === "function") {
+    getAllContests().then(function () {
+      키워드칩그리기();
+    }).catch(function () {
+      키워드칩그리기();
+    });
+  }
 }
 
 function 목록열기() {
@@ -100,19 +151,55 @@ function 목록열기() {
   목록그리기();
 }
 
-// 기본 공모전 뒤에 관리자가 넣은 공모전을 표로 쌓는다.
+let 목록번호 = 0;
+
+// 기본 공모전 뒤에 관리자가 넣은 공모전을 표로 쌓는다. 숨긴 것도 여기에는 남긴다.
 function 목록그리기() {
   const 몸 = document.getElementById("contest-admin-rows");
+  const 번호 = ++목록번호;
   몸.textContent = "";
-  const 지금 = new Date();
-  const 기본 = (typeof 공모전목록 === "undefined" ? [] : 공모전목록).map(function (공모전) {
-    return { 공모전: 공모전, 방식: "기본" };
+  if (typeof getContestsForAdmin !== "function") {
+    관리자목록오류();
+    return;
+  }
+  getContestsForAdmin().then(function (추가목록) {
+    if (번호 !== 목록번호) {
+      return;
+    }
+    const 지금 = new Date();
+    const 기본 = (typeof 공모전목록 === "undefined" ? [] : 공모전목록).map(function (공모전) {
+      return { 공모전: 공모전, 방식: "기본" };
+    });
+    const 추가 = (추가목록 || []).map(function (공모전) {
+      return { 공모전: 공모전, 방식: "관리자" };
+    });
+    const 안내 = document.getElementById("contest-admin-message");
+    if (안내 && 안내.textContent !== "공모전을 추가했어요") {
+      안내.hidden = true;
+    }
+    기본.concat(추가).forEach(function (항목) {
+      목록행(항목, 지금);
+    });
+  }).catch(function (오류) {
+    if (번호 !== 목록번호 || (typeof 관리자아님오류 === "function" && 관리자아님오류(오류))) {
+      return;
+    }
+    관리자목록오류();
   });
-  const 추가 = 추가공모전가져오기().map(function (공모전) {
-    return { 공모전: 공모전, 방식: "관리자" };
-  });
+}
 
-  기본.concat(추가).forEach(function (항목) {
+function 관리자목록오류() {
+  const 안내 = document.getElementById("contest-admin-message");
+  if (!안내) {
+    return;
+  }
+  안내.textContent = typeof 공모전연결문구 === "string"
+    ? 공모전연결문구
+    : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+  안내.hidden = false;
+}
+
+function 목록행(항목, 지금) {
     const 공모전 = 항목.공모전;
     const 상태 = 접수상태(공모전, 지금);
     const 행 = document.createElement("tr");
@@ -130,19 +217,42 @@ function 목록그리기() {
 
     행.appendChild(칸(항목.방식 === "관리자" ? "관리자 추가" : "기본"));
 
-    const 삭제칸 = document.createElement("td");
+    const 동작칸 = document.createElement("td");
     if (항목.방식 === "관리자") {
       const 버튼 = document.createElement("button");
       버튼.type = "button";
-      버튼.className = "ghost-button admin-delete";
+      버튼.className = "ghost-button admin-hide";
       버튼.dataset.id = 공모전.id;
-      버튼.textContent = "삭제";
-      삭제칸.appendChild(버튼);
+      버튼.dataset.hidden = 공모전.숨김 ? "1" : "0";
+      버튼.textContent = 공모전.숨김 ? "다시 보이기" : "숨기기";
+      동작칸.appendChild(버튼);
     }
-    행.appendChild(삭제칸);
-    몸.appendChild(행);
+    행.appendChild(동작칸);
+    document.getElementById("contest-admin-rows").appendChild(행);
+}
+
+function 숨김바꾸기(버튼) {
+  const 숨길까 = 버튼.dataset.hidden !== "1";
+  버튼.disabled = true;
+  setContestHidden(버튼.dataset.id, 숨길까).then(function () {
+    목록그리기();
+  }).catch(function (오류) {
+    if (typeof 관리자아님오류 === "function" && 관리자아님오류(오류)) {
+      return;
+    }
+    버튼.disabled = false;
+    const 안내 = document.getElementById("contest-admin-message");
+    if (안내) {
+      안내.textContent = typeof 공모전저장실패문구 === "string"
+        ? 공모전저장실패문구
+        : "저장하지 못했어요. 다시 시도해 주세요.";
+      안내.hidden = false;
+    }
   });
 }
+
+// 예전 삭제 버튼은 쓰지 않는다. 이제는 숨기기만 한다.
+// function 공모전삭제(아이디) { 추가공모전저장하기(...); }
 
 function 칸(글자) {
   const 셀 = document.createElement("td");
@@ -150,19 +260,10 @@ function 칸(글자) {
   return 셀;
 }
 
-function 공모전삭제(아이디) {
-  if (!아이디) {
-    return;
-  }
-  if (!window.confirm("이 공모전을 삭제할까요?")) {
-    return;
-  }
-  const 다음 = 추가공모전가져오기().filter(function (공모전) {
-    return 공모전.id !== 아이디;
-  });
-  추가공모전저장하기(다음);
-  목록그리기();
-}
+// function 공모전삭제(아이디) {
+//   추가공모전가져오기()로 고른 뒤 localStorage에 다시 저장했다.
+//   이제는 setContestHidden으로 숨긴다.
+// }
 
 function 폼준비() {
   document.getElementById("contest-form").addEventListener("submit", function (이벤트) {
@@ -214,6 +315,14 @@ function 폼비우기() {
   포스터미리보기("");
   키워드칩그리기();
   document.querySelectorAll("#contest-form .field").forEach(칸오류지움);
+  const 같은이름 = document.getElementById("contest-duplicate");
+  const 저장안내 = document.getElementById("contest-save-message");
+  if (같은이름) {
+    같은이름.hidden = true;
+  }
+  if (저장안내) {
+    저장안내.hidden = true;
+  }
 }
 
 function 키워드후보() {
@@ -415,7 +524,15 @@ function 저장검사() {
   const 같은이름 = 보이는공모전목록().some(function (공모전) {
     return (공모전.이름 || "").trim() === 이름;
   });
-  if (같은이름 && !window.confirm("같은 이름의 공모전이 이미 있어요. 그래도 추가할까요?")) {
+  if (같은이름) {
+    const 상자 = document.getElementById("contest-duplicate");
+    const 글 = document.getElementById("contest-duplicate-text");
+    if (글) {
+      글.textContent = "같은 이름의 공모전이 이미 있어요. 그래도 추가할까요?";
+    }
+    if (상자) {
+      상자.hidden = false;
+    }
     return;
   }
   공모전저장(이름, 시작값, 마감값);
@@ -431,7 +548,6 @@ function 공모전저장(이름, 시작값, 마감값) {
   }
   const 시상내역 = 줄목록(값("contest-prize"));
   const 공모전 = {
-    id: "added-" + Date.now().toString(36) + Math.random().toString(36).slice(2, 6),
     등록방식: "관리자",
     이미지: 포스터주소,
     이름: 이름,
@@ -455,16 +571,36 @@ function 공모전저장(이름, 시작값, 마감값) {
     문의처: 값("contest-contact")
   };
 
-  const 목록 = 추가공모전가져오기();
-  목록.push(공모전);
-  try {
-    추가공모전저장하기(목록);
-  } catch (오류) {
-    const 칸아이디 = 포스터주소 ? "field-poster" : "field-name";
-    칸오류(document.getElementById(칸아이디), "브라우저 저장 공간이 부족해요. 포스터를 빼거나 더 작은 이미지를 선택해 주세요.");
-    return;
+  const 저장버튼 = document.getElementById("contest-save");
+  const 상태 = document.getElementById("contest-save-message");
+  if (저장버튼) {
+    저장버튼.disabled = true;
   }
-  목록열기();
+  if (상태) {
+    상태.hidden = true;
+  }
+  saveAdminContest(공모전).then(function () {
+    const 목록안내 = document.getElementById("contest-admin-message");
+    if (목록안내) {
+      목록안내.textContent = "공모전을 추가했어요";
+      목록안내.hidden = false;
+    }
+    목록열기();
+  }).catch(function (오류) {
+    if (typeof 관리자아님오류 === "function" && 관리자아님오류(오류)) {
+      return;
+    }
+    if (상태) {
+      상태.textContent = typeof 공모전저장실패문구 === "string"
+        ? 공모전저장실패문구
+        : "저장하지 못했어요. 다시 시도해 주세요.";
+      상태.hidden = false;
+    }
+  }).then(function () {
+    if (저장버튼) {
+      저장버튼.disabled = false;
+    }
+  });
 }
 
 function 값(아이디) {

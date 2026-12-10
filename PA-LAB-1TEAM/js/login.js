@@ -4,7 +4,8 @@
 
 // 로그인한 사람을 이 브라우저 탭에만 기억한다.
 // 학생인지 관리자인지를 함께 넣고, 탭을 닫으면 사라진다.
-// 생년월일과 관리자 비밀번호는 저장하지 않는다.
+// 학생 비밀번호(생년월일)는 저장하지 않는다.
+// 관리자 비밀번호는 admin-store.js가 이 탭에만 따로 둔다.
 const 로그인저장키 = "행정사_로그인학생";
 
 // 화면이 준비되면, 지금 열린 페이지에 맞는 일만 한다.
@@ -17,6 +18,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   if (로그인폼) {
     로그인화면준비(로그인폼);
+    관리자안내복원();
   }
 
   if (홈화면) {
@@ -112,25 +114,33 @@ function 로그인시도(학번, 비밀번호) {
     return;
   }
 
-  // 정지 기간이 남은 계정은 들어오지 못한다. 사유는 보여 주지 않는다.
-  const 정지 = typeof 정지정보 === "function" ? 정지정보(학생.공개아이디) : null;
-  if (정지) {
-    로그인오류보여주기(정지로그인안내(정지));
-    return;
+  const 버튼 = document.querySelector("#login-form button[type='submit']");
+  if (버튼) {
+    버튼.disabled = true;
   }
-
-  // 생년월일은 비밀번호이므로 저장하지 않는다.
-  // 메인 화면에 필요한 닉네임·학년과, 누구인지 구분할 학번·이름, 역할만 남긴다.
-  const 기억할정보 = {
-    역할: "학생",
-    학번: 학생.학번,
-    이름: 학생.이름,
-    학년: 학생.학년,
-    닉네임: 학생.닉네임
-  };
-
-  sessionStorage.setItem(로그인저장키, JSON.stringify(기억할정보));
-  window.location.replace("home.html");
+  const 확인 = typeof 정지확인 === "function" ? 정지확인(학생.공개아이디) : Promise.reject(new Error("확인 불가"));
+  확인.then(function (정지) {
+    if (정지 && 정지.suspended) {
+      로그인오류보여주기(정지안내문(정지.until_date));
+      return;
+    }
+    // 생년월일은 비밀번호이므로 저장하지 않는다.
+    // 메인 화면에 필요한 닉네임·학년과, 누구인지 구분할 학번·이름, 역할만 남긴다.
+    sessionStorage.setItem(로그인저장키, JSON.stringify({
+      역할: "학생",
+      학번: 학생.학번,
+      이름: 학생.이름,
+      학년: 학생.학년,
+      닉네임: 학생.닉네임
+    }));
+    window.location.replace("home.html");
+  }).catch(function () {
+    로그인오류보여주기("로그인 확인 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.");
+  }).then(function () {
+    if (버튼) {
+      버튼.disabled = false;
+    }
+  });
 }
 
 function 관리자로그인시도(아이디, 비밀번호) {
@@ -141,21 +151,46 @@ function 관리자로그인시도(아이디, 비밀번호) {
     return;
   }
 
-  // 아이디만 있는 경우와 비밀번호만 틀린 경우를 구분해서 말하지 않는다.
-  const 관리자 = (typeof 관리자명단 === "undefined" ? [] : 관리자명단).find(function (계정) {
-    return 계정.아이디 === 입력아이디 && 계정.비밀번호 === 입력비밀번호;
+  const 계정 = (typeof 관리자명단 === "undefined" ? [] : 관리자명단).find(function (사람) {
+    return 사람.아이디 === 입력아이디;
   });
-
-  if (!관리자) {
-    관리자오류보여주기("아이디 또는 비밀번호가 맞지 않아요. 다시 확인해 주세요.");
+  const 버튼 = document.querySelector("#admin-login-form button[type='submit']");
+  if (!계정 || typeof adminLogin !== "function") {
+    관리자오류보여주기("관리자 정보가 맞지 않아요.");
     return;
   }
+  if (버튼) {
+    버튼.disabled = true;
+  }
+  adminLogin(입력비밀번호).then(function (맞음) {
+    if (!맞음) {
+      관리자오류보여주기("관리자 정보가 맞지 않아요.");
+      return;
+    }
+    sessionStorage.setItem(로그인저장키, JSON.stringify({
+      역할: "관리자",
+      아이디: 계정.아이디
+    }));
+    window.location.replace("admin.html");
+  }).catch(function () {
+    관리자오류보여주기(typeof 관리자연결문구 === "string" ? 관리자연결문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+  }).then(function () {
+    if (버튼) {
+      버튼.disabled = false;
+    }
+  });
+}
 
-  sessionStorage.setItem(로그인저장키, JSON.stringify({
-    역할: "관리자",
-    아이디: 관리자.아이디
-  }));
-  window.location.replace("admin.html");
+function 관리자안내복원() {
+  const 글 = sessionStorage.getItem("행정사_관리자안내");
+  if (!글) {
+    return;
+  }
+  sessionStorage.removeItem("행정사_관리자안내");
+  if (typeof 역할보여주기 === "function") {
+    역할보여주기("관리자");
+  }
+  관리자오류보여주기(글);
 }
 
 function 관리자오류보여주기(문구) {
@@ -192,6 +227,8 @@ function 상단바준비() {
   if (이름칸 && 학생) {
     이름칸.textContent = 학생.닉네임 + "님";
   }
+  // 로그인 기록의 닉네임은 처음 명단 값이다. 프로필에서 바꾼 이름으로 맞춘다.
+  상단닉네임맞추기(학생);
 
   const 로그아웃 = document.getElementById("logout-button");
   if (!로그아웃) {
@@ -200,8 +237,47 @@ function 상단바준비() {
 
   로그아웃.addEventListener("click", function () {
     sessionStorage.removeItem(로그인저장키);
+    if (typeof adminLogout === "function") {
+      adminLogout();
+    }
     window.location.replace("index.html");
   });
+}
+
+// 저장된 프로필 닉네임으로 오른쪽 위 "OOO님"과 이 탭의 로그인 기록을 맞춘다.
+function 상단닉네임맞추기(학생) {
+  if (!학생 || typeof getProfile !== "function" || typeof 공개아이디확보 !== "function") {
+    return;
+  }
+  const 공개아이디 = 공개아이디확보(학생);
+  if (!공개아이디) {
+    return;
+  }
+  getProfile(공개아이디).then(function (프로필) {
+    if (!프로필 || !프로필.닉네임) {
+      return;
+    }
+    상단닉네임표시(프로필.닉네임);
+  }).catch(function () {
+    // 프로필을 못 받아도 지금 보이는 이름은 그대로 둔다.
+  });
+}
+
+function 상단닉네임표시(닉네임) {
+  const 이름 = String(닉네임 || "").trim();
+  if (!이름) {
+    return;
+  }
+  const 이름칸 = document.getElementById("topbar-name");
+  if (이름칸) {
+    이름칸.textContent = 이름 + "님";
+  }
+  const 학생 = 로그인한학생가져오기();
+  if (!학생 || 학생.닉네임 === 이름) {
+    return;
+  }
+  학생.닉네임 = 이름;
+  sessionStorage.setItem(로그인저장키, JSON.stringify(학생));
 }
 
 function 로그인원본() {
@@ -221,20 +297,28 @@ function 로그인원본() {
 }
 
 // 학생 화면의 문지기. 관리자면 관리자 첫 화면으로, 아무도 아니면 로그인으로 보낸다.
+function 관리자비번있음() {
+  return typeof getAdminPass === "function" && !!getAdminPass();
+}
+
 function 학생화면지키기() {
   if (로그인한학생가져오기()) {
     return true;
   }
-  window.location.replace(로그인한관리자가져오기() ? "admin.html" : "index.html");
+  window.location.replace(로그인한관리자가져오기() && 관리자비번있음() ? "admin.html" : "index.html");
   return false;
 }
 
-// 관리자 화면의 문지기. 학생이면 학생 첫 화면으로 돌려보낸다.
+// 관리자 화면의 문지기. 저장된 비밀번호가 없으면 로그인 화면으로 보낸다.
 function 관리자화면지키기() {
-  if (로그인한관리자가져오기()) {
+  if (로그인한관리자가져오기() && 관리자비번있음()) {
     return true;
   }
-  window.location.replace(로그인한학생가져오기() ? "home.html" : "index.html");
+  if (로그인한학생가져오기()) {
+    window.location.replace("home.html");
+    return false;
+  }
+  window.location.replace("index.html");
   return false;
 }
 

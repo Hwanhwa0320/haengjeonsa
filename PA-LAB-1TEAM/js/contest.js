@@ -9,20 +9,31 @@ document.addEventListener("DOMContentLoaded", function () {
   const 화면 = document.getElementById("contest-page");
   const 영역 = document.getElementById("contest-detail");
   const 아이디 = new URLSearchParams(window.location.search).get("id");
-  const 목록 = 보이는공모전목록();
-  const 공모전 = 목록.find(function (항목) {
-    return 항목.id === 아이디;
+
+  getContest(아이디).then(function (공모전) {
+    if (!공모전) {
+      영역.appendChild(없는공고());
+    } else {
+      document.title = 공모전.이름 + " | 행정사";
+      영역.appendChild(상세그리기(공모전));
+    }
+    화면.hidden = false;
+  }).catch(function () {
+    영역.appendChild(공모전연결실패());
+    화면.hidden = false;
   });
-
-  if (!공모전) {
-    영역.appendChild(없는공고());
-  } else {
-    document.title = 공모전.이름 + " | 행정사";
-    영역.appendChild(상세그리기(공모전));
-  }
-
-  화면.hidden = false;
 });
+
+function 공모전연결실패() {
+  const 상자 = document.createElement("section");
+  상자.className = "detail-empty";
+  const 안내 = document.createElement("p");
+  안내.textContent = typeof 공모전연결문구 === "string"
+    ? 공모전연결문구
+    : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+  상자.appendChild(안내);
+  return 상자;
+}
 
 function 없는공고() {
   const 상자 = document.createElement("section");

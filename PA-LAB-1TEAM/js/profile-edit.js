@@ -21,7 +21,13 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 
   getProfile(현재공개아이디).then(function (프로필) {
-    수정화면그리기(프로필);
+    return getAllContests().then(function (목록) {
+      return { 프로필: 프로필, 공모전: 목록 };
+    }).catch(function () {
+      return { 프로필: 프로필, 공모전: null };
+    });
+  }).then(function (묶음) {
+    수정화면그리기(묶음.프로필, 묶음.공모전);
     document.getElementById("edit-page").hidden = false;
   }).catch(function () {
     불러오기실패보이기();
@@ -39,7 +45,7 @@ function 불러오기실패보이기() {
   document.getElementById("edit-page").hidden = false;
 }
 
-function 수정화면그리기(프로필) {
+function 수정화면그리기(프로필, 공모전들) {
   고른시간 = 프로필.시간 && typeof 프로필.시간 === "object" ? 프로필.시간 : {};
   const 영역 = document.getElementById("edit-sections");
   영역.textContent = "";
@@ -72,12 +78,12 @@ function 수정화면그리기(프로필) {
       목록: 내정보선택지.활동목적,
       선택됨: 프로필.활동목적
     }),
-    준비공모전카드(프로필)
+    준비공모전카드(프로필, 공모전들)
   );
 }
 
 // 지금 준비 중인 공모전. 고르지 않아도 저장할 수 있다.
-function 준비공모전카드(프로필) {
+function 준비공모전카드(프로필, 공모전들) {
   const 카드 = 카드틀(
     "8",
     "지금 준비 중인 공모전",
@@ -87,7 +93,16 @@ function 준비공모전카드(프로필) {
   묶음.id = "preparing-pills";
   묶음.className = "pill-list pill-scope";
   const 고름 = 프로필.준비공모전 || [];
-  보이는공모전목록().forEach(function (공고) {
+  if (!공모전들) {
+    const 안내 = document.createElement("p");
+    안내.className = "profile-missing";
+    안내.textContent = typeof 공모전연결문구 === "string"
+      ? 공모전연결문구
+      : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+    카드.appendChild(안내);
+    return 카드;
+  }
+  공모전들.forEach(function (공고) {
     const 버튼 = document.createElement("button");
     버튼.type = "button";
     버튼.className = "pill";
@@ -694,7 +709,14 @@ function 문제로이동(요소) {
 }
 
 function 세션닉네임바꾸기(닉네임) {
+  if (typeof 상단닉네임표시 === "function") {
+    상단닉네임표시(닉네임);
+    return;
+  }
   const 학생 = 로그인한학생가져오기();
+  if (!학생) {
+    return;
+  }
   학생.닉네임 = 닉네임;
   sessionStorage.setItem(로그인저장키, JSON.stringify(학생));
 }

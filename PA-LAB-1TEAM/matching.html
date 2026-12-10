@@ -1,0 +1,87 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>AI 매칭 | 행정사</title>
+  <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
+  <link rel="stylesheet" href="css/common.css">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+  <div id="matching-page" class="app" hidden>
+    <header class="topbar">
+      <div class="topbar-inner">
+        <a class="top-logo-link" href="home.html">
+          <img
+            class="top-logo home-logo"
+            src="images/logosquare.png"
+            alt="행정사"
+            onerror="this.hidden = true; this.nextElementSibling.hidden = false;"
+          >
+          <p class="top-logo-text" hidden>행정<span>사</span></p>
+        </a>
+        <div class="topbar-user">
+          <span id="topbar-name" class="topbar-name"></span>
+          <button id="logout-button" class="ghost-button topbar-logout" type="button">로그아웃</button>
+        </div>
+      </div>
+    </header>
+
+    <main class="match-wrap">
+      <a class="back-link" href="home.html">← 홈으로</a>
+      <p id="match-contest-name" class="match-contest"></p>
+
+      <section id="match-form" class="match-panel">
+        <h1>AI 매칭을 이용하시겠습니까?</h1>
+        <p class="match-note">AI가 프로필을 분석해 추천해요. 참고용이에요.</p>
+        <div class="field">
+          <span id="trait-label">원하는 성격(선택)</span>
+          <div id="trait-chips" class="choice-row" role="group" aria-labelledby="trait-label"></div>
+        </div>
+        <div class="match-actions">
+          <button id="match-start" class="primary-button" type="button">AI 매칭 시작</button>
+          <button id="match-later" class="ghost-button" type="button">나중에 할게요</button>
+        </div>
+      </section>
+
+      <section id="match-loading" class="match-panel" hidden>
+        <p class="match-loading-text">AI가 팀원을 찾고 있어요…</p>
+      </section>
+
+      <section id="match-result" class="match-panel" hidden>
+        <h1>이 공모전에 관심 있는 학생</h1>
+        <p id="match-wide" class="match-note" hidden>조건을 조금 넓혀서 찾았어요.</p>
+        <div id="match-grid" class="match-grid"></div>
+        <div class="match-actions">
+          <button id="match-more" class="primary-button" type="button">다른 학생 추천받기</button>
+        </div>
+      </section>
+
+      <section id="match-empty" class="match-panel" hidden>
+        <p id="match-empty-text" class="empty-message"></p>
+        <div class="match-actions">
+          <button id="match-restart" class="ghost-button" type="button" hidden>처음부터 다시 보기</button>
+          <button id="match-home" class="primary-button" type="button">홈으로</button>
+        </div>
+      </section>
+
+      <section id="match-error" class="match-panel" hidden>
+        <p id="match-error-text" class="message"></p>
+      </section>
+    </main>
+  </div>
+
+  <script src="data/students.js"></script>
+  <script src="data/options.js"></script>
+  <script src="data/contests.js"></script>
+  <script src="js/contest-store.js"></script>
+  <script src="js/profile-store.js"></script>
+  <script src="js/report-store.js"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="js/supabase-client.js"></script>
+  <script src="js/cart-store.js"></script>
+  <script src="js/login.js"></script>
+  <script src="js/matching.js"></script>
+</body>
+</html>

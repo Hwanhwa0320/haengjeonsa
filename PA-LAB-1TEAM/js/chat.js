@@ -31,6 +31,13 @@ document.addEventListener("DOMContentLoaded", function () {
     return;
   }
 
+  if (typeof 정지아이디받기 === "function") {
+    정지아이디받기().then(function () {
+      채팅목록그리기();
+    }).catch(function () {
+      // 정지 목록을 못 받아도 이미 열린 대화는 그대로 둔다.
+    });
+  }
   대화창준비();
   학생고르기준비();
   초대창준비();
@@ -789,7 +796,21 @@ function 학생고르기열기() {
   if (typeof 패널닫기 === "function") {
     패널닫기();
   }
+  const 준비 = typeof 정지아이디받기 === "function" ? 정지아이디받기() : Promise.resolve();
+  준비.then(function () {
+    학생고르기목록();
+  }).catch(function () {
+    학생고르기목록();
+  });
+}
+
+function 학생고르기목록() {
+  const 학생 = 로그인한학생가져오기();
+  const 내아이디 = 내공개아이디(학생);
   const 목록 = document.getElementById("chat-picker-list");
+  if (!목록 || !내아이디) {
+    return;
+  }
   목록.textContent = "";
   const 명단 = (typeof 학생명단 === "undefined" ? [] : 학생명단)
     .filter(function (사람) {
@@ -1054,10 +1075,11 @@ function 초대창열기() {
   if (창) {
     창.hidden = false;
   }
-  프로필먼저받기().then(function () {
-    초대목록그리기();
-  }).catch(function () {
-    초대오류(프로필연결문구);
+  const 정지일 = typeof 정지아이디받기 === "function" ? 정지아이디받기() : Promise.resolve();
+  Promise.all([프로필먼저받기().catch(function () { return null; }), 정지일.catch(function () { return null; })]).then(function (결과) {
+    if (결과[0] === null && typeof 프로필연결문구 === "string") {
+      초대오류(프로필연결문구);
+    }
     초대목록그리기();
   });
 }

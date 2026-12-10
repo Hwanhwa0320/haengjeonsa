@@ -79,6 +79,14 @@ function 태그구역(제목글, 목록, 색클래스) {
   제목.textContent = 제목글;
   구역.appendChild(제목);
 
+  if (목록 === null) {
+    const 안내 = document.createElement("p");
+    안내.className = "profile-missing";
+    안내.textContent = "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+    구역.appendChild(안내);
+    return 구역;
+  }
+
   const 항목 = 목록 || [];
   if (항목.length === 0) {
     구역.appendChild(아직없음());

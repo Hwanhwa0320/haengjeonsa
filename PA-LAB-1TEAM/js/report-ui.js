@@ -74,17 +74,22 @@ function 신고창만들기() {
   설명이름.textContent = "설명";
   const 설명 = document.createElement("textarea");
   설명.id = "report-detail";
-  설명.maxLength = 200;
+  설명.maxLength = 500;
   설명.rows = 4;
-  설명.placeholder = "선택이에요. 200자까지 적을 수 있어요";
+  설명.placeholder = "선택이에요. 500자까지 적을 수 있어요";
   const 글자수 = document.createElement("p");
   글자수.className = "char-count";
   글자수.id = "report-count";
-  글자수.textContent = "0/200";
+  글자수.textContent = "0/500";
   설명.addEventListener("input", function () {
     글자수.textContent = 설명.value.length + "/200";
   });
   설명칸.append(설명이름, 설명, 글자수);
+
+  const 결과 = document.createElement("p");
+  결과.id = "report-result";
+  결과.className = "message";
+  결과.hidden = true;
 
   const 동작 = document.createElement("div");
   동작.className = "admin-form-actions";
@@ -99,7 +104,7 @@ function 신고창만들기() {
   보내기.textContent = "신고하기";
   동작.append(취소, 보내기);
 
-  폼.append(사유칸, 설명칸, 동작);
+  폼.append(사유칸, 설명칸, 결과, 동작);
   폼.addEventListener("submit", function (이벤트) {
     이벤트.preventDefault();
     신고제출();
@@ -132,17 +137,19 @@ function 신고창열기(공개아이디) {
   }
   신고대상 = 공개아이디;
   고른사유 = "";
-  const 대기중 = 처리전신고있나(내아이디, 공개아이디);
-  document.getElementById("report-pending").hidden = !대기중;
-  document.getElementById("report-form").hidden = 대기중;
-  document.getElementById("report-pending-close").hidden = !대기중;
-  if (!대기중) {
-    document.getElementById("report-detail").value = "";
-    document.getElementById("report-count").textContent = "0/200";
-    신고사유고르기("");
-    const 오류 = document.querySelector("#report-reason-field .field-error");
-    오류.hidden = true;
-    오류.textContent = "";
+  document.getElementById("report-pending").hidden = true;
+  document.getElementById("report-form").hidden = false;
+  document.getElementById("report-pending-close").hidden = true;
+  document.getElementById("report-detail").value = "";
+  document.getElementById("report-count").textContent = "0/500";
+  신고사유고르기("");
+  const 오류 = document.querySelector("#report-reason-field .field-error");
+  오류.hidden = true;
+  오류.textContent = "";
+  const 결과 = document.getElementById("report-result");
+  if (결과) {
+    결과.hidden = true;
+    결과.textContent = "";
   }
   document.getElementById("report-modal").hidden = false;
 }
@@ -174,16 +181,35 @@ function 신고제출() {
   }
   오류.hidden = true;
   오류.textContent = "";
-  if (!내아이디 || !신고대상 || 처리전신고있나(내아이디, 신고대상)) {
-    document.getElementById("report-pending").hidden = false;
-    document.getElementById("report-form").hidden = true;
-    document.getElementById("report-pending-close").hidden = false;
+  const 결과 = document.getElementById("report-result");
+  if (!내아이디 || !신고대상) {
+    if (결과) {
+      결과.textContent = 신고실패문구;
+      결과.hidden = false;
+    }
     return;
   }
-  const 설명 = document.getElementById("report-detail").value.trim().slice(0, 200);
-  신고추가(내아이디, 신고대상, 고른사유, 설명);
-  신고창닫기();
-  신고알림("신고가 접수됐어요. 관리자가 확인할게요");
+  const 설명 = document.getElementById("report-detail").value.trim().slice(0, 500);
+  const 버튼 = document.querySelector("#report-form button[type='submit']");
+  if (버튼) {
+    버튼.disabled = true;
+  }
+  if (결과) {
+    결과.hidden = true;
+  }
+  신고넣기(내아이디, 신고대상, 고른사유, 설명).then(function () {
+    신고창닫기();
+    신고알림("신고가 접수됐어요. 관리자가 확인할게요.");
+  }).catch(function () {
+    if (결과) {
+      결과.textContent = 신고실패문구;
+      결과.hidden = false;
+    }
+  }).then(function () {
+    if (버튼) {
+      버튼.disabled = false;
+    }
+  });
 }
 
 function 학번의공개아이디(학번) {
@@ -197,7 +223,5 @@ function 학번의공개아이디(학번) {
 function 신고알림(문구) {
   if (typeof 알림 === "function") {
     알림(문구);
-    return;
   }
-  window.alert(문구);
 }

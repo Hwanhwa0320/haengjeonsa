@@ -42,6 +42,7 @@
               <h1 class="admin-title">공모전 관리</h1>
               <button id="add-contest" class="primary-button" type="button">공모전 추가</button>
             </div>
+            <p id="contest-admin-message" class="message" hidden></p>
             <div class="admin-table-wrap">
               <table class="admin-table">
                 <thead>
@@ -60,6 +61,8 @@
             <div class="admin-seed">
               <button id="seed-profiles" class="ghost-button" type="button">시연용 기본 프로필 올리기</button>
               <p id="seed-profiles-message" class="message" hidden></p>
+              <button id="seed-carts" class="ghost-button" type="button">시연용 기본 장바구니 올리기</button>
+              <p id="seed-carts-message" class="message" hidden></p>
             </div>
           </div>
 
@@ -170,9 +173,17 @@
                 <input id="contest-contact" type="text" maxlength="80" placeholder="기관 이름만. 전화번호와 이메일은 적지 마세요">
               </div>
 
+              <div id="contest-duplicate" class="contest-duplicate" hidden>
+                <p id="contest-duplicate-text"></p>
+                <div class="admin-form-actions">
+                  <button id="contest-duplicate-no" class="ghost-button" type="button">취소</button>
+                  <button id="contest-duplicate-yes" class="primary-button" type="button">추가하기</button>
+                </div>
+              </div>
+              <p id="contest-save-message" class="message" hidden></p>
               <div class="admin-form-actions">
                 <button id="cancel-contest" class="ghost-button" type="button">취소</button>
-                <button class="primary-button" type="submit">추가하기</button>
+                <button id="contest-save" class="primary-button" type="submit">추가하기</button>
               </div>
             </form>
           </div>
@@ -189,18 +200,22 @@
 
           <div id="report-list-view">
             <div class="choice-row report-filters" role="group" aria-label="처리 상태">
-              <button class="filter-chip" type="button" data-report-filter="처리 전" aria-pressed="true">처리 전</button>
+              <button class="filter-chip" type="button" data-report-filter="접수" aria-pressed="true">접수</button>
               <button class="filter-chip" type="button" data-report-filter="처리 완료" aria-pressed="false">처리 완료</button>
+              <button class="filter-chip" type="button" data-report-filter="반려" aria-pressed="false">반려</button>
             </div>
+            <p id="report-load-error" class="message" hidden></p>
             <p id="report-empty" class="empty-message" hidden>해당하는 신고가 없어요</p>
             <div class="admin-table-wrap">
               <table class="admin-table">
                 <thead>
                   <tr>
-                    <th>신고 시간</th>
+                    <th>접수 시각</th>
+                    <th>신고한 학생</th>
                     <th>신고당한 학생</th>
                     <th>사유</th>
-                    <th>처리 상태</th>
+                    <th>내용</th>
+                    <th>상태</th>
                   </tr>
                 </thead>
                 <tbody id="report-rows"></tbody>
@@ -215,26 +230,55 @@
               <div class="info-row"><dt>신고당한 학생</dt><dd id="report-target"></dd></div>
               <div class="info-row"><dt>사유</dt><dd id="report-reason"></dd></div>
               <div class="info-row"><dt>설명</dt><dd id="report-text"></dd></div>
+              <div class="info-row"><dt>접수 시각</dt><dd id="report-time"></dd></div>
               <div class="info-row"><dt>처리 상태</dt><dd id="report-status"></dd></div>
             </dl>
+            <div class="field">
+              <label for="report-note">관리자 메모</label>
+              <textarea id="report-note" rows="3" maxlength="500"></textarea>
+            </div>
+            <div class="choice-row" role="group" aria-label="상태 바꾸기">
+              <button id="report-status-open" class="filter-chip" type="button">접수</button>
+              <button id="report-status-done" class="filter-chip" type="button">처리 완료</button>
+              <button id="report-status-no" class="filter-chip" type="button">반려</button>
+            </div>
+            <p id="report-save-message" class="message" hidden></p>
             <h2 class="admin-section-title">이 학생이 받은 다른 신고</h2>
             <ul id="report-others" class="detail-list"></ul>
             <div id="report-actions" class="report-actions">
-              <button id="report-ok" class="ghost-button" type="button">문제 없음</button>
+              <button id="report-ban" class="primary-button" type="button">이용 정지</button>
+            </div>
+            <div id="ban-dialog" class="contest-duplicate" hidden>
+              <p id="ban-dialog-title"></p>
               <div class="field">
-                <span id="ban-label">이용 정지 기간</span>
+                <label for="ban-reason">정지 사유</label>
+                <textarea id="ban-reason" rows="3" maxlength="200"></textarea>
+                <p id="ban-error" class="field-error" hidden></p>
+              </div>
+              <div class="field">
+                <span id="ban-label">기간</span>
                 <div class="choice-row" role="radiogroup" aria-labelledby="ban-label">
                   <button class="filter-chip" type="button" data-ban-days="7일" aria-pressed="false">7일</button>
                   <button class="filter-chip" type="button" data-ban-days="30일" aria-pressed="false">30일</button>
-                  <button class="filter-chip" type="button" data-ban-days="무기한" aria-pressed="false">무기한</button>
+                  <button class="filter-chip" type="button" data-ban-days="기한 없음" aria-pressed="false">기한 없음</button>
                 </div>
-                <p id="ban-error" class="field-error" hidden></p>
               </div>
-              <button id="report-ban" class="primary-button" type="button">이용 정지</button>
+              <div class="admin-form-actions">
+                <button id="ban-dialog-no" class="ghost-button" type="button">취소</button>
+                <button id="ban-dialog-yes" class="primary-button" type="button">정지하기</button>
+              </div>
             </div>
           </div>
 
           <div id="report-ban-view" hidden>
+            <p id="ban-load-error" class="message" hidden></p>
+            <div id="ban-confirm" class="contest-duplicate" hidden>
+              <p id="ban-confirm-text"></p>
+              <div class="admin-form-actions">
+                <button id="ban-confirm-no" class="ghost-button" type="button">취소</button>
+                <button id="ban-confirm-yes" class="primary-button" type="button">해제</button>
+              </div>
+            </div>
             <p id="ban-empty" class="empty-message" hidden>정지된 학생이 없어요</p>
             <div class="admin-table-wrap">
               <table class="admin-table">
@@ -243,8 +287,7 @@
                     <th>닉네임</th>
                     <th>공개아이디</th>
                     <th>정지 사유</th>
-                    <th>시작</th>
-                    <th>종료</th>
+                    <th>기한</th>
                     <th></th>
                   </tr>
                 </thead>
@@ -264,7 +307,10 @@
   <script src="js/contest-store.js"></script>
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-client.js"></script>
+  <script src="js/admin-store.js"></script>
+  <script src="data/carts.js"></script>
   <script src="js/profile-store.js"></script>
+  <script src="js/cart-store.js"></script>
   <script src="js/report-store.js"></script>
   <script src="js/home.js"></script>
   <script src="js/login.js"></script>
