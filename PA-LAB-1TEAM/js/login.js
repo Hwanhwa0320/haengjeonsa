@@ -133,11 +133,12 @@ function 로그인시도(학번, 비밀번호) {
       학년: 학생.학년,
       닉네임: 학생.닉네임
     }));
-    window.location.replace("home.html");
+    // 동의 기록은 저장하지 않는다. 이 탭에서 안내창만 띄운다.
+    처리방침보여주기();
   }).catch(function () {
     로그인오류보여주기("로그인 확인 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.");
   }).then(function () {
-    if (버튼) {
+    if (버튼 && !처리방침열림) {
       버튼.disabled = false;
     }
   });
@@ -201,6 +202,101 @@ function 관리자오류보여주기(문구) {
 function 로그인오류보여주기(문구) {
   const 안내 = document.getElementById("login-message");
   안내.textContent = 문구;
+}
+
+// 학생 로그인이 된 뒤에만 연다. 바깥을 눌러도 닫히지 않는다.
+let 처리방침열림 = false;
+
+function 처리방침보여주기() {
+  처리방침열림 = true;
+  let 창 = document.getElementById("privacy-modal");
+  if (!창) {
+    창 = 처리방침만들기();
+    document.body.appendChild(창);
+  }
+  창.hidden = false;
+  const 동의 = document.getElementById("privacy-agree");
+  if (동의) {
+    동의.focus();
+  }
+}
+
+function 처리방침만들기() {
+  const 배경 = document.createElement("div");
+  배경.id = "privacy-modal";
+  배경.className = "privacy-modal";
+  배경.setAttribute("role", "dialog");
+  배경.setAttribute("aria-modal", "true");
+  배경.setAttribute("aria-labelledby", "privacy-title");
+
+  const 카드 = document.createElement("section");
+  카드.className = "privacy-card";
+
+  const 제목 = document.createElement("h2");
+  제목.id = "privacy-title";
+  제목.textContent = "[행정사] 개인정보 처리방침";
+
+  const 운영 = document.createElement("p");
+  운영.className = "privacy-operator";
+  운영.textContent = "운영자: 가천대학교 행정학과 학생회";
+
+  const 본문 = document.createElement("div");
+  본문.className = "privacy-body";
+  const 조항 = typeof PRIVACY_POLICY === "undefined" ? [] : PRIVACY_POLICY;
+  조항.forEach(function (조) {
+    const 소제목 = document.createElement("h3");
+    소제목.textContent = 조.title || "";
+    본문.appendChild(소제목);
+    (조.paragraphs || []).forEach(function (문단) {
+      const 글 = document.createElement("p");
+      글.textContent = 문단;
+      본문.appendChild(글);
+    });
+  });
+
+  const 안내 = document.createElement("p");
+  안내.className = "privacy-note";
+  안내.textContent = "내용을 확인하고 동의해야 행정사를 이용할 수 있어요.";
+
+  const 버튼줄 = document.createElement("div");
+  버튼줄.className = "privacy-actions";
+
+  const 거절 = document.createElement("button");
+  거절.type = "button";
+  거절.className = "ghost-button";
+  거절.textContent = "동의하지 않음";
+  거절.addEventListener("click", 처리방침거절);
+
+  const 동의 = document.createElement("button");
+  동의.id = "privacy-agree";
+  동의.type = "button";
+  동의.className = "primary-button";
+  동의.textContent = "동의합니다";
+  동의.addEventListener("click", 처리방침동의);
+
+  버튼줄.append(거절, 동의);
+  카드.append(제목, 운영, 본문, 안내, 버튼줄);
+  배경.appendChild(카드);
+  return 배경;
+}
+
+function 처리방침동의() {
+  sessionStorage.setItem("privacyAgreed", "yes");
+  window.location.replace("home.html");
+}
+
+function 처리방침거절() {
+  sessionStorage.removeItem(로그인저장키);
+  처리방침열림 = false;
+  const 창 = document.getElementById("privacy-modal");
+  if (창) {
+    창.hidden = true;
+  }
+  로그인오류보여주기("개인정보 처리방침에 동의해야 이용할 수 있어요.");
+  const 버튼 = document.querySelector("#login-form button[type='submit']");
+  if (버튼) {
+    버튼.disabled = false;
+  }
 }
 
 // ----- 임시 홈 화면 -----

@@ -187,11 +187,25 @@ function 메뉴전환(이름) {
   });
   document.getElementById("panel-contests").hidden = 이름 !== "contests";
   document.getElementById("panel-reports").hidden = 이름 !== "reports";
+  const 증명칸 = document.getElementById("panel-proofs");
+  const 평가칸 = document.getElementById("panel-reviews");
+  if (증명칸) {
+    증명칸.hidden = 이름 !== "proofs";
+  }
+  if (평가칸) {
+    평가칸.hidden = 이름 !== "reviews";
+  }
   if (이름 === "contests") {
     목록열기();
   }
   if (이름 === "reports" && typeof 신고관리새로고침 === "function") {
     신고관리새로고침();
+  }
+  if (이름 === "proofs" && typeof 증명목록새로고침 === "function") {
+    증명목록새로고침();
+  }
+  if (이름 === "reviews" && typeof 평가목록새로고침 === "function") {
+    평가목록새로고침();
   }
 }
 

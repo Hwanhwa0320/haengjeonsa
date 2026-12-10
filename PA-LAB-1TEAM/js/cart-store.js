@@ -62,6 +62,61 @@ async function setJoined(userId, contestId, joined) {
   }
 }
 
+// 내가 팀으로 확정된 공모전. joined가 아니어도 참가한 것으로 본다.
+async function getMyTeamContestIds(userId) {
+  if (!userId) {
+    return [];
+  }
+  const 결과 = await 장바구니클라이언트()
+    .from("team_members")
+    .select("contest_id")
+    .eq("user_id", userId);
+  if (결과.error) {
+    throw 결과.error;
+  }
+  const 아이디들 = [];
+  (결과.data || []).forEach(function (행) {
+    if (행.contest_id && 아이디들.indexOf(행.contest_id) === -1) {
+      아이디들.push(행.contest_id);
+    }
+  });
+  return 아이디들;
+}
+
+// 참가 버튼에 쓸 상태 네 가지.
+// before_join: 마감 전이고, 아직 참가하지 않음. [참가하기]
+// joined: 마감 전이고, 참가함(장바구니 joined 또는 팀 확정). [참가중]
+// closed_not_joined: 마감 후이고, 참가하지 않음. 버튼 없이 "마감된 공모전"
+// completed_ready: 마감 후이고, 참가함. [참여완료]로 증명·상호평가에 들어간다
+function getJoinState(contest, joined, inTeam) {
+  const 마감후 = 참가마감후(contest);
+  const 참가함 = !!joined || !!inTeam;
+  if (마감후 && 참가함) {
+    return "completed_ready";
+  }
+  if (마감후) {
+    return "closed_not_joined";
+  }
+  if (참가함) {
+    return "joined";
+  }
+  return "before_join";
+}
+
+// 마감 공모전 차단과 같은 판단이다. 마감 시각을 넘기 전에는 마감 전이다.
+function 참가마감후(contest) {
+  if (!contest) {
+    return false;
+  }
+  if (typeof 접수상태 === "function") {
+    return 접수상태(contest, new Date()) === "마감";
+  }
+  if (!contest.마감) {
+    return false;
+  }
+  return new Date() > new Date(contest.마감);
+}
+
 // 이미 담겨 있으면 그냥 넘어간다.
 async function addToCart(userId, contestId) {
   if (!userId || !contestId) {

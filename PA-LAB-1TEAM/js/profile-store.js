@@ -148,6 +148,23 @@ async function getProfile(userId) {
   return 프로필;
 }
 
+// 협업 온도. 계산은 이미 있는 get_temperature가 한다.
+// 평가가 없으면 서버가 36.5를 준다. 연결이 실패하면 숫자를 만들지 않는다.
+async function getTemperature(userId) {
+  if (!userId) {
+    throw new Error(프로필연결문구);
+  }
+  const 결과 = await 프로필클라이언트().rpc("get_temperature", { p_user: userId });
+  if (결과.error) {
+    throw 결과.error;
+  }
+  const 값 = typeof 결과.data === "number" ? 결과.data : Number(결과.data);
+  if (!Number.isFinite(값)) {
+    throw new Error(프로필연결문구);
+  }
+  return 값;
+}
+
 // 여러 학생을 한 번에 읽는다. 없는 학생은 기본 프로필로 채운다.
 async function getProfiles(userIds) {
   const 아이디들 = [];

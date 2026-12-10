@@ -3,6 +3,7 @@
 // 학번은 서버로 보내지 않고, 공개용 아이디만 쓴다.
 
 let 담긴아이디 = [];
+let 내팀공모전 = [];
 let 장바구니준비됨 = false;
 let 장바구니오류 = false;
 let 내장바구니아이디 = "";
@@ -32,11 +33,16 @@ function 장바구니불러오기() {
   const 공모전일 = typeof getAllContests === "function"
     ? getAllContests()
     : Promise.reject(new Error(장바구니연결글()));
-  Promise.all([getMyCart(내장바구니아이디), 공모전일]).then(function (결과) {
+  const 팀일 = typeof getMyTeamContestIds === "function"
+    ? getMyTeamContestIds(내장바구니아이디)
+    : Promise.reject(new Error(장바구니연결글()));
+  Promise.all([getMyCart(내장바구니아이디), 공모전일, 팀일]).then(function (결과) {
     담긴아이디 = 결과[0] || [];
+    내팀공모전 = 결과[2] || [];
     장바구니오류 = false;
   }).catch(function () {
     담긴아이디 = [];
+    내팀공모전 = [];
     장바구니오류 = true;
   }).then(function () {
     장바구니준비됨 = true;
@@ -231,10 +237,31 @@ function 패널준비() {
   확인버튼.append(취소, 확정);
   확인.append(확인글, 확인버튼);
 
+  const 취소확인 = document.createElement("div");
+  취소확인.id = "cart-cancel-ask";
+  취소확인.className = "cart-remove-ask";
+  취소확인.hidden = true;
+  const 취소글 = document.createElement("p");
+  취소글.textContent = "참가를 취소할까요? 홈의 진행 중인 공모전에서 빠져요.";
+  const 취소버튼줄 = document.createElement("div");
+  취소버튼줄.className = "cart-remove-ask-actions";
+  const 취소아니요 = document.createElement("button");
+  취소아니요.type = "button";
+  취소아니요.className = "ghost-button";
+  취소아니요.textContent = "아니요";
+  취소아니요.addEventListener("click", 참가취소닫기);
+  const 취소함 = document.createElement("button");
+  취소함.type = "button";
+  취소함.className = "primary-button";
+  취소함.textContent = "참가 취소";
+  취소함.addEventListener("click", 참가취소확정);
+  취소버튼줄.append(취소아니요, 취소함);
+  취소확인.append(취소글, 취소버튼줄);
+
   const 목록 = document.createElement("div");
   목록.className = "cart-list";
 
-  패널.append(머리, 확인, 목록);
+  패널.append(머리, 확인, 취소확인, 목록);
   document.body.append(배경, 패널, 담은학생패널());
 }
 
@@ -259,6 +286,7 @@ function 패널닫기() {
   }
   document.body.classList.remove("cart-open");
   담은학생닫기();
+  참가취소닫기();
 }
 
 function 패널목록그리기() {
@@ -336,34 +364,7 @@ function 장바구니항목(공모전, 지금) {
 
   const 참가줄 = document.createElement("div");
   참가줄.className = "cart-join-row";
-  if (참가) {
-    const 상태버튼 = document.createElement("button");
-    상태버튼.type = "button";
-    상태버튼.className = "cart-join is-on";
-    상태버튼.disabled = true;
-    상태버튼.textContent = "참가 중 ✓";
-    const 취소 = document.createElement("button");
-    취소.type = "button";
-    취소.className = "cart-join-cancel";
-    취소.textContent = "참가 취소";
-    취소.addEventListener("click", function () {
-      참가바꾸기(공모전.id, false, 취소);
-    });
-    참가줄.append(상태버튼, 취소);
-  } else {
-    const 참가버튼 = document.createElement("button");
-    참가버튼.type = "button";
-    참가버튼.className = "cart-join" + (마감 ? " is-dim" : "");
-    참가버튼.textContent = "참가하기";
-    참가버튼.addEventListener("click", function () {
-      if (마감) {
-        알림("마감된 공모전이에요.");
-        return;
-      }
-      참가바꾸기(공모전.id, true, 참가버튼);
-    });
-    참가줄.appendChild(참가버튼);
-  }
+  참가줄.appendChild(참가상태칸(공모전, 참가, 팀에있나(공모전.id)));
 
   const 동작 = document.createElement("div");
   동작.className = "cart-item-actions";
@@ -400,6 +401,79 @@ function 장바구니항목(공모전, 지금) {
 
   줄.append(윗줄, 참가줄, 동작, 빼기줄);
   return 줄;
+}
+
+// 마감 전이면 참가하기·참가중, 마감 후면 마감 글 또는 참여완료만 둔다.
+function 참가상태칸(공모전, 참가, 팀확정) {
+  const 상태 = typeof getJoinState === "function"
+    ? getJoinState(공모전, 참가, 팀확정)
+    : (참가 ? "joined" : "before_join");
+  if (상태 === "closed_not_joined") {
+    const 글 = document.createElement("p");
+    글.className = "cart-closed-note";
+    글.textContent = "마감된 공모전";
+    return 글;
+  }
+  if (상태 === "completed_ready") {
+    const 완료 = document.createElement("button");
+    완료.type = "button";
+    완료.className = "cart-join is-done";
+    완료.textContent = "참여완료";
+    완료.addEventListener("click", function () {
+      if (typeof openCompletion === "function") {
+        openCompletion(공모전.id);
+      }
+    });
+    return 완료;
+  }
+  if (상태 === "joined") {
+    const 상태버튼 = document.createElement("button");
+    상태버튼.type = "button";
+    상태버튼.className = "cart-join is-on";
+    상태버튼.textContent = "✓ 참가중";
+    상태버튼.addEventListener("click", function () {
+      참가취소묻기(공모전.id);
+    });
+    return 상태버튼;
+  }
+  const 참가버튼 = document.createElement("button");
+  참가버튼.type = "button";
+  참가버튼.className = "cart-join is-outline";
+  참가버튼.textContent = "참가하기";
+  참가버튼.addEventListener("click", function () {
+    참가바꾸기(공모전.id, true, 참가버튼);
+  });
+  return 참가버튼;
+}
+
+function 팀에있나(아이디) {
+  return 내팀공모전.indexOf(아이디) !== -1;
+}
+
+let 취소아이디 = "";
+
+function 참가취소묻기(아이디) {
+  취소아이디 = 아이디;
+  const 창 = document.getElementById("cart-cancel-ask");
+  if (창) {
+    창.hidden = false;
+  }
+}
+
+function 참가취소닫기() {
+  취소아이디 = "";
+  const 창 = document.getElementById("cart-cancel-ask");
+  if (창) {
+    창.hidden = true;
+  }
+}
+
+function 참가취소확정() {
+  const 아이디 = 취소아이디;
+  참가취소닫기();
+  if (아이디) {
+    참가바꾸기(아이디, false, null);
+  }
 }
 
 let 빼기아이디 = "";
