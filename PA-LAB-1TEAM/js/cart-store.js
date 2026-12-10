@@ -83,6 +83,41 @@ async function getMyTeamContestIds(userId) {
   return 아이디들;
 }
 
+// 두 학생이 같은 공모전을 담았거나, 같은 팀인지 본다.
+async function hasSharedContest(myId, otherId) {
+  if (!myId || !otherId) {
+    return false;
+  }
+  if (myId === otherId) {
+    return true;
+  }
+  const 내장 = await getMyCart(myId);
+  const 상대장 = await getMyCart(otherId);
+  const 상대공모전 = 장바구니아이디만(상대장);
+  const 같이담음 = 장바구니아이디만(내장).some(function (아이디) {
+    return 상대공모전.indexOf(아이디) !== -1;
+  });
+  if (같이담음) {
+    return true;
+  }
+  const 결과 = await 장바구니클라이언트()
+    .from("team_members")
+    .select("team_id, user_id")
+    .in("user_id", [myId, otherId]);
+  if (결과.error) {
+    throw 결과.error;
+  }
+  const 내팀 = {};
+  (결과.data || []).forEach(function (행) {
+    if (행.user_id === myId && 행.team_id) {
+      내팀[행.team_id] = true;
+    }
+  });
+  return (결과.data || []).some(function (행) {
+    return 행.user_id === otherId && 행.team_id && 내팀[행.team_id];
+  });
+}
+
 // 참가 버튼에 쓸 상태 네 가지.
 // before_join: 마감 전이고, 아직 참가하지 않음. [참가하기]
 // joined: 마감 전이고, 참가함(장바구니 joined 또는 팀 확정). [참가중]

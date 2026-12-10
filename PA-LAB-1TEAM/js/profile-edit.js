@@ -3,6 +3,7 @@
 
 let 현재학생 = null;
 let 현재공개아이디 = "";
+let 수정원본 = {};
 // 요일마다 골라 둔 시간. 요일을 잠깐 해제했다가 다시 눌러도 시간을 기억한다.
 let 고른시간 = {};
 
@@ -46,6 +47,7 @@ function 불러오기실패보이기() {
 }
 
 function 수정화면그리기(프로필, 공모전들) {
+  수정원본 = 프로필 || {};
   고른시간 = 프로필.시간 && typeof 프로필.시간 === "object" ? 프로필.시간 : {};
   const 영역 = document.getElementById("edit-sections");
   영역.textContent = "";
@@ -213,8 +215,40 @@ function 기본정보카드(프로필) {
     상태묶음.appendChild(버튼);
   });
 
-  카드.append(닉네임묶음, 소개묶음, 상태제목, 상태묶음);
+  카드.append(닉네임묶음, 소개묶음, 상태제목, 상태묶음, 온도공개스위치(프로필.showTemp !== false));
   return 카드;
+}
+
+// 값이 없으면 공개로 본다. 저장은 기존 프로필 값과 함께 올린다.
+function 온도공개스위치(켜짐) {
+  const 묶음 = document.createElement("div");
+  묶음.className = "temp-share";
+
+  const 줄 = document.createElement("div");
+  줄.className = "temp-share-row";
+
+  const 글 = document.createElement("p");
+  글.textContent = "같은 공모전을 담은 학생에게 협업 온도 공개하기";
+
+  const 버튼 = document.createElement("button");
+  버튼.id = "temp-share-switch";
+  버튼.type = "button";
+  버튼.className = "temp-share-switch";
+  버튼.setAttribute("role", "switch");
+  버튼.setAttribute("aria-checked", 켜짐 ? "true" : "false");
+  버튼.setAttribute("aria-label", "같은 공모전을 담은 학생에게 협업 온도 공개하기");
+  버튼.addEventListener("click", function () {
+    const 다음 = 버튼.getAttribute("aria-checked") !== "true";
+    버튼.setAttribute("aria-checked", 다음 ? "true" : "false");
+  });
+
+  const 안내 = document.createElement("p");
+  안내.className = "temp-share-note";
+  안내.textContent = "켜 두면 같은 공모전을 담은 학생이 내 프로필에서 협업 온도와 많이 받은 칭찬을 볼 수 있어요.";
+
+  줄.append(글, 버튼);
+  묶음.append(줄, 안내);
+  return 묶음;
 }
 
 function 복수카드(설정) {
@@ -627,7 +661,8 @@ function 저장하기() {
       시간[요일명] = 고른시간[요일명] || [];
     });
 
-    const 프로필 = {
+    const 공개스위치 = document.getElementById("temp-share-switch");
+    const 프로필 = Object.assign({}, 수정원본, {
       닉네임: 닉네임,
       소개: document.getElementById("intro-input").value.trim().slice(0, 50),
       참여상태: 하나값(document.getElementById("status-pills")),
@@ -641,8 +676,9 @@ function 저장하기() {
       AI: AI목록,
       관심분야: 카드안선택("6. 관심 분야"),
       활동목적: 카드안선택("7. 활동 목적"),
-      준비공모전: 눌린값(document.getElementById("preparing-pills"))
-    };
+      준비공모전: 눌린값(document.getElementById("preparing-pills")),
+      showTemp: !공개스위치 || 공개스위치.getAttribute("aria-checked") === "true"
+    });
 
     return saveProfile(현재공개아이디, 프로필).then(function () {
       세션닉네임바꾸기(닉네임);

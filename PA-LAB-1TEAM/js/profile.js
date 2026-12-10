@@ -69,6 +69,7 @@ document.addEventListener("DOMContentLoaded", function () {
       카드.appendChild(신고버튼(대상.공개아이디));
     }
     영역.appendChild(카드);
+    프로필온도채우기(공개아이디확보(나), 대상.공개아이디, 내프로필인가, 묶음.프로필.showTemp !== false);
     화면.hidden = false;
   }).catch(function () {
     document.title = "행정사";
@@ -76,6 +77,128 @@ document.addEventListener("DOMContentLoaded", function () {
     화면.hidden = false;
   });
 });
+
+// 사진 오른쪽에 협업 온도를 둔다. 확인이 끝나기 전에는 숫자를 만들지 않는다.
+function 프로필온도채우기(내아이디, 상대아이디, 내프로필인가, 공개함) {
+  const 칸 = document.getElementById("profile-temp");
+  if (!칸) {
+    return;
+  }
+  const 버튼 = document.createElement("button");
+  버튼.type = "button";
+  버튼.className = "temp-button";
+  const 라벨 = document.createElement("span");
+  라벨.className = "temp-label";
+  라벨.textContent = "협업 온도";
+  const 값 = document.createElement("span");
+  값.className = "temp-value";
+  값.textContent = "…℃";
+  버튼.append(라벨, 값);
+  버튼.addEventListener("click", function () {
+    if (typeof 온도안내열기 === "function") {
+      온도안내열기();
+    }
+  });
+  칸.appendChild(버튼);
+
+  if (내프로필인가) {
+    const 안내 = document.createElement("p");
+    안내.className = "profile-temp-note";
+    안내.textContent = 공개함 ? "같은 공모전 학생에게 공개 중" : "비공개 중";
+    칸.appendChild(안내);
+    온도그리고칭찬(상대아이디, 값, 칸);
+    return;
+  }
+
+  if (typeof hasSharedContest !== "function") {
+    if (typeof 온도실패 === "function") {
+      온도실패(값);
+    }
+    return;
+  }
+  hasSharedContest(내아이디, 상대아이디).then(function (같이) {
+    if (!같이) {
+      온도대신안내(칸, "같은 공모전을 담은 학생만 협업 온도를 볼 수 있어요.");
+      return;
+    }
+    if (!공개함) {
+      온도대신안내(칸, "이 학생은 협업 온도를 공개하지 않았어요.");
+      return;
+    }
+    온도그리고칭찬(상대아이디, 값, 칸);
+  }).catch(function () {
+    if (typeof 온도실패 === "function") {
+      온도실패(값);
+    }
+  });
+}
+
+function 온도대신안내(칸, 문장) {
+  while (칸.firstChild) {
+    칸.removeChild(칸.firstChild);
+  }
+  const 안내 = document.createElement("p");
+  안내.className = "profile-temp-note";
+  안내.textContent = 문장;
+  칸.appendChild(안내);
+}
+
+function 온도그리고칭찬(아이디, 값, 칸) {
+  if (typeof getTemperature !== "function") {
+    if (typeof 온도실패 === "function") {
+      온도실패(값);
+    }
+    return;
+  }
+  getTemperature(아이디).then(function (숫자) {
+    값.classList.remove("is-error");
+    값.textContent = "🌡️ " + Number(숫자).toFixed(1) + "℃";
+    if (typeof getTopPraises !== "function") {
+      칸.appendChild(칭찬구역([]));
+      return null;
+    }
+    return getTopPraises(아이디).then(function (목록) {
+      칸.appendChild(칭찬구역(목록 || []));
+    }).catch(function () {
+      const 안내 = document.createElement("p");
+      안내.className = "profile-temp-note";
+      안내.textContent = "칭찬을 불러오지 못했어요.";
+      칸.appendChild(안내);
+    });
+  }).catch(function () {
+    if (typeof 온도실패 === "function") {
+      온도실패(값);
+    }
+  });
+}
+
+function 칭찬구역(목록) {
+  const 구역 = document.createElement("div");
+  구역.className = "profile-praises";
+  const 제목 = document.createElement("p");
+  제목.className = "profile-praise-title";
+  제목.textContent = "많이 받은 칭찬";
+  구역.appendChild(제목);
+  if (!목록.length) {
+    const 없음 = document.createElement("p");
+    없음.className = "profile-temp-note";
+    없음.textContent = "아직 받은 칭찬이 없어요.";
+    구역.appendChild(없음);
+    return 구역;
+  }
+  const 줄 = document.createElement("div");
+  줄.className = "pill-list";
+  목록.slice(0, 3).forEach(function (항목) {
+    const 칩 = document.createElement("span");
+    칩.className = "pill is-static";
+    const 아이콘 = String(항목.icon || "").trim();
+    const 문장 = String(항목.text || "").trim();
+    칩.textContent = 아이콘 ? 아이콘 + " " + 문장 : 문장;
+    줄.appendChild(칩);
+  });
+  구역.appendChild(줄);
+  return 구역;
+}
 
 function 학번으로찾기(학번) {
   const 명단 = typeof 학생명단 === "undefined" ? [] : 학생명단;

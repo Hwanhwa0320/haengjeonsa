@@ -165,6 +165,37 @@ async function getTemperature(userId) {
   return 값;
 }
 
+// 많이 받은 칭찬. 코드만 받아 아이콘과 문장으로 바꾼다. 개수와 준 사람은 담지 않는다.
+async function getTopPraises(userId) {
+  if (!userId) {
+    return [];
+  }
+  const 결과 = await 프로필클라이언트().rpc("get_top_praises", { p_user: userId });
+  if (결과.error) {
+    throw 결과.error;
+  }
+  const 원본 = Array.isArray(결과.data) ? 결과.data : [];
+  const 목록 = typeof PRAISE_OPTIONS === "undefined" ? [] : PRAISE_OPTIONS;
+  const 칭찬 = [];
+  원본.forEach(function (값) {
+    if (칭찬.length >= 3) {
+      return;
+    }
+    const 코드 = typeof 값 === "string" ? 값 : (값 && (값.code || 값.id)) || "";
+    const 찾음 = 목록.find(function (항목) {
+      return 항목 && 항목.code === 코드;
+    });
+    if (!찾음 || !찾음.text) {
+      return;
+    }
+    칭찬.push({
+      icon: 찾음.icon || "",
+      text: 찾음.text
+    });
+  });
+  return 칭찬;
+}
+
 // 여러 학생을 한 번에 읽는다. 없는 학생은 기본 프로필로 채운다.
 async function getProfiles(userIds) {
   const 아이디들 = [];

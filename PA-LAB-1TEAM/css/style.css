@@ -1484,8 +1484,94 @@ a.contest-card,
   fill: currentColor;
 }
 
+.profile-main {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.profile-temp {
+  margin-bottom: var(--space-1);
+}
+
+.profile-temp-note {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-faint);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.profile-praise-title {
+  margin: var(--space-2) 0 var(--space-1);
+  color: var(--color-text-sub);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.profile-praises .pill {
+  max-width: 100%;
+  font-size: 13px;
+  overflow-wrap: anywhere;
+}
+
 .profile-id {
   min-width: 0;
+}
+
+.temp-share {
+  margin-top: var(--space-3);
+}
+
+.temp-share-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-2);
+}
+
+.temp-share-row p {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+}
+
+.temp-share-switch {
+  position: relative;
+  flex: 0 0 auto;
+  width: 48px;
+  height: 28px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-pill);
+  background: var(--color-line);
+}
+
+.temp-share-switch::after {
+  content: "";
+  position: absolute;
+  top: 3px;
+  left: 3px;
+  width: 22px;
+  height: 22px;
+  border-radius: var(--radius-pill);
+  background: var(--color-card);
+}
+
+.temp-share-switch[aria-checked="true"] {
+  background: var(--color-main);
+}
+
+.temp-share-switch[aria-checked="true"]::after {
+  transform: translateX(20px);
+}
+
+.temp-share-note {
+  margin: var(--space-1) 0 0;
+  color: var(--color-text-sub);
+  font-size: 13px;
+  line-height: 1.5;
 }
 
 .profile-name {

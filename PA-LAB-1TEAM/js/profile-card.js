@@ -44,7 +44,14 @@ function 머리부분(자료) {
   소개.textContent = 자료.소개 || "아직 선택하지 않았어요";
 
   글.append(닉네임, 소속, 소개, 참여배지(자료.참여상태));
-  머리.append(아이콘, 글);
+
+  const 본문 = document.createElement("div");
+  본문.className = "profile-main";
+  const 온도자리 = document.createElement("div");
+  온도자리.id = "profile-temp";
+  온도자리.className = "profile-temp";
+  본문.append(온도자리, 글);
+  머리.append(아이콘, 본문);
   return 머리;
 }
 
