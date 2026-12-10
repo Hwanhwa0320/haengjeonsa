@@ -1246,7 +1246,8 @@ body.cart-open {
 
 .cart-item {
   display: flex;
-  align-items: center;
+  flex-direction: column;
+  align-items: stretch;
   gap: var(--space-1);
   padding: var(--space-2);
   border-bottom: 1px solid var(--color-line);
@@ -1288,32 +1289,40 @@ body.cart-open {
 
 .cart-item-actions {
   display: flex;
-  flex: 0 0 auto;
-  flex-direction: column;
+  flex-wrap: wrap;
+  align-items: center;
   gap: var(--space-1);
-  align-items: stretch;
+  width: 100%;
 }
 
 .cart-match {
-  font-size: 12px;
+  display: flex;
+  flex: 1 1 160px;
+  align-items: center;
+  justify-content: center;
+  min-height: 40px;
+  padding: 0 var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-point);
+  color: #fff;
+  font-size: 14px;
   font-weight: 700;
-  color: var(--color-main);
+  line-height: 1.3;
   text-align: center;
   text-decoration: none;
   white-space: nowrap;
 }
 
 button.cart-match {
-  border: 0;
-  background: transparent;
   font: inherit;
-  font-size: 12px;
+  font-size: 14px;
   font-weight: 700;
   cursor: pointer;
 }
 
 .cart-match.is-dim {
-  color: var(--color-text-faint);
+  opacity: 0.45;
   cursor: default;
 }
 
@@ -1716,6 +1725,11 @@ button.cart-match {
   font-size: 12px;
 }
 
+.chat-bubble-time {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
 .chat-row-text {
   overflow: hidden;
   color: var(--color-text-sub);
@@ -1993,7 +2007,11 @@ button.cart-match {
 .chat-log {
   flex: 1;
   overflow: auto;
-  padding: var(--space-2);
+  padding: var(--space-3) var(--space-2) var(--space-2);
+}
+
+.chat-log > :first-child {
+  margin-top: 0;
 }
 
 .chat-start-hint {
@@ -2091,6 +2109,7 @@ button.cart-match {
 
 .chat-sender {
   display: block;
+  max-width: 100%;
   margin: 0 0 2px;
   color: var(--color-text-sub);
   font-size: 11px;
@@ -2098,7 +2117,12 @@ button.cart-match {
 }
 
 .chat-bubble-stack {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  flex-shrink: 0;
   max-width: 75%;
+  min-width: 0;
 }
 
 .chat-ask {
@@ -2181,6 +2205,7 @@ button.cart-match {
 }
 
 .chat-bubble {
+  width: fit-content;
   max-width: 75%;
   margin: 0;
   padding: var(--space-1) var(--space-2);
@@ -2188,7 +2213,12 @@ button.cart-match {
   font-size: 14px;
   line-height: 1.45;
   white-space: pre-wrap;
+  word-break: keep-all;
   overflow-wrap: anywhere;
+}
+
+.chat-bubble-stack .chat-bubble {
+  max-width: 100%;
 }
 
 .chat-bubble-row .chat-bubble {
@@ -2435,11 +2465,17 @@ button.cart-match {
   border-bottom: 0;
 }
 
+.admin-table td:nth-child(5),
+.admin-table td:last-child {
+  width: 1%;
+  white-space: nowrap;
+}
+
 .admin-row-actions {
   display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  max-width: 240px;
+  flex-wrap: nowrap;
+  gap: 8px;
+  width: max-content;
 }
 
 .admin-delete,
@@ -2719,6 +2755,12 @@ button.cart-match {
 
   .report-tabs {
     flex-direction: column;
+  }
+}
+
+@media (max-width: 480px) {
+  .admin-row-actions {
+    flex-wrap: wrap;
   }
 }
 

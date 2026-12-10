@@ -330,7 +330,7 @@ function 장바구니항목(공모전, 지금) {
 
   const 매칭 = document.createElement(상태 === "마감" ? "button" : "a");
   매칭.className = "cart-match";
-  매칭.textContent = "AI 매칭";
+  매칭.textContent = "AI로 팀원 찾기";
   if (상태 === "마감") {
     매칭.type = "button";
     매칭.classList.add("is-dim");
