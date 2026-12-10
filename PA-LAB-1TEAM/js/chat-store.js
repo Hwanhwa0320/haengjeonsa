@@ -7,6 +7,12 @@ function 디엠키(아이디가, 아이디나) {
   return [아이디가, 아이디나].slice().sort().join("_");
 }
 
+// 매칭 요청은 아이디가 작은 쪽이 a, 큰 쪽이 b다.
+function 매칭쌍(아이디가, 아이디나) {
+  const 정렬 = [아이디가, 아이디나].slice().sort();
+  return { a: 정렬[0], b: 정렬[1] };
+}
+
 function 채팅클라이언트() {
   if (!window.sb) {
     throw new Error("채팅 서버에 연결하지 못했어요");
@@ -407,8 +413,8 @@ function subscribeMyRooms(myId, onChange) {
       event: "INSERT",
       schema: "public",
       table: "messages"
-    }, function () {
-      onChange();
+    }, function (페이로드) {
+      onChange(페이로드);
     })
     .subscribe();
   return function () {
@@ -511,4 +517,91 @@ async function inviteToRoom(roomId, inviterId, newIds) {
   }
   await sendMessage(roomId, inviterId, 초대문장(inviterId, 새사람), "system");
   return getRoomMembers(roomId);
+}
+
+// 두 사람 사이의 매칭 요청만 읽는다. 안내 메시지는 서버가 넣는다.
+async function 우리매칭요청(나, 상대) {
+  const 쌍 = 매칭쌍(나, 상대);
+  const 결과 = await 채팅클라이언트()
+    .from("match_requests")
+    .select("contest_id, a_id, b_id, a_ok, b_ok, status")
+    .eq("a_id", 쌍.a)
+    .eq("b_id", 쌍.b);
+  if (결과.error) {
+    throw 결과.error;
+  }
+  return 결과.data || [];
+}
+
+// 매칭 버튼을 누른다. 결과 코드만 돌려주고, 채팅 안내는 서버가 보낸다.
+async function 매칭누르기(나, 상대, 공모전아이디, 최대인원, 방아이디) {
+  const 결과 = await 채팅클라이언트().rpc("press_match", {
+    p_user: 나,
+    p_other: 상대,
+    p_contest: 공모전아이디,
+    p_max: 최대인원,
+    p_room: 방아이디
+  });
+  if (결과.error) {
+    throw 결과.error;
+  }
+  const 값 = 결과.data;
+  if (typeof 값 === "string") {
+    return 값;
+  }
+  if (값 && typeof 값.result === "string") {
+    return 값.result;
+  }
+  return "bad";
+}
+
+// 내가 들어간 팀과 그 팀원. 학번은 읽지 않는다.
+async function 내진행팀(나) {
+  if (!나) {
+    return [];
+  }
+  const 내결과 = await 채팅클라이언트()
+    .from("team_members")
+    .select("team_id, contest_id, user_id")
+    .eq("user_id", 나);
+  if (내결과.error) {
+    throw 내결과.error;
+  }
+  const 팀아이디 = [];
+  (내결과.data || []).forEach(function (행) {
+    if (행.team_id && 팀아이디.indexOf(행.team_id) === -1) {
+      팀아이디.push(행.team_id);
+    }
+  });
+  if (팀아이디.length === 0) {
+    return [];
+  }
+  const 팀결과 = await 채팅클라이언트()
+    .from("teams")
+    .select("id, contest_id, max_members")
+    .in("id", 팀아이디);
+  if (팀결과.error) {
+    throw 팀결과.error;
+  }
+  const 멤버결과 = await 채팅클라이언트()
+    .from("team_members")
+    .select("team_id, contest_id, user_id")
+    .in("team_id", 팀아이디);
+  if (멤버결과.error) {
+    throw 멤버결과.error;
+  }
+  return (팀결과.data || []).map(function (팀) {
+    const 멤버 = [];
+    (멤버결과.data || []).forEach(function (행) {
+      if (행.team_id === 팀.id && 행.user_id && 멤버.indexOf(행.user_id) === -1) {
+        멤버.push(행.user_id);
+      }
+    });
+    return {
+      id: 팀.id,
+      contestId: 팀.contest_id,
+      max: 팀.max_members,
+      members: 멤버
+    };
+  });
 }

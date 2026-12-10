@@ -156,6 +156,7 @@
 .edit-card,
 .profile-card,
 .chat-card,
+.team-card,
 .like-card,
 .empty-message {
   background: var(--color-card);
@@ -592,12 +593,41 @@ a.contest-card,
   width: 100%;
 }
 
+.contest-team {
+  margin: 0;
+  color: var(--color-text-faint);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
 .contest-people {
   margin-top: auto;
   padding-top: var(--space-1);
   color: var(--color-text-faint);
   font-size: 12px;
   line-height: 1.5;
+}
+
+.team-size-row {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+}
+
+.team-size-row label {
+  display: flex;
+  flex: 1 1 120px;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+  color: var(--color-text);
+  font-size: 14px;
+  font-weight: 600;
+}
+
+.team-size-row input {
+  width: 100%;
+  min-width: 0;
 }
 
 /* 태블릿부터 내 정보와 채팅은 왼쪽 300px에 붙고, 공고 카드는 2개다. */
@@ -1273,6 +1303,20 @@ body.cart-open {
   white-space: nowrap;
 }
 
+button.cart-match {
+  border: 0;
+  background: transparent;
+  font: inherit;
+  font-size: 12px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.cart-match.is-dim {
+  color: var(--color-text-faint);
+  cursor: default;
+}
+
 .cart-remove {
   flex: 0 0 auto;
   min-height: 32px;
@@ -1490,8 +1534,92 @@ body.cart-open {
 
 /* ----- 시연용 채팅 ----- */
 
-.chat-card {
+.chat-card,
+.team-card {
   padding: var(--space-2);
+}
+
+.team-card h2 {
+  margin: 0 0 var(--space-1);
+  font-size: 16px;
+  font-weight: 700;
+}
+
+.team-contest + .team-contest {
+  margin-top: var(--space-2);
+  padding-top: var(--space-2);
+  border-top: 1px solid var(--color-line);
+}
+
+.team-contest-name,
+.team-count,
+.team-done,
+.team-empty,
+.team-meta {
+  margin: 0;
+}
+
+.team-contest-name {
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  word-break: keep-all;
+}
+
+.team-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: 4px;
+  color: var(--color-text-faint);
+  font-size: 12px;
+  line-height: 1.5;
+}
+
+.team-dday {
+  color: var(--color-point);
+  font-weight: 700;
+}
+
+.team-count,
+.team-empty {
+  margin-top: var(--space-1);
+  color: var(--color-text-sub);
+  font-size: 13px;
+  line-height: 1.5;
+}
+
+.team-done {
+  margin-top: 4px;
+  color: var(--color-point);
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.team-members {
+  margin: var(--space-1) 0 0;
+  padding: 0;
+  list-style: none;
+}
+
+.team-members li {
+  margin: 0;
+  font-size: 14px;
+  line-height: 1.6;
+  word-break: keep-all;
+}
+
+.team-members a,
+.team-match {
+  color: var(--color-main);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.team-match {
+  display: inline-block;
+  margin-top: var(--space-1);
 }
 
 .chat-card-head,
@@ -1804,6 +1932,62 @@ body.cart-open {
   color: var(--color-text-sub);
   font-size: 12px;
   line-height: 1.45;
+}
+
+.chat-match {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: var(--space-1) var(--space-2);
+  border-bottom: 1px solid var(--color-line);
+}
+
+.chat-match-hint,
+.chat-match-note,
+.chat-match-empty {
+  margin: 0;
+  color: var(--color-text-sub);
+  font-size: 12px;
+  line-height: 1.45;
+}
+
+.chat-match-empty {
+  padding: var(--space-2);
+}
+
+.chat-match-button {
+  width: 100%;
+  min-height: 36px;
+  padding: var(--space-1);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.chat-match-button.is-accept {
+  border-color: var(--color-point);
+  background: var(--color-point);
+  color: #fff;
+}
+
+.chat-match-button.is-done,
+.chat-match-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.chat-match-name {
+  font-size: 15px;
+  font-weight: 700;
+}
+
+.chat-picker-row.is-picked {
+  background: rgba(30, 58, 110, 0.08);
 }
 
 .chat-log {
@@ -2568,10 +2752,26 @@ body.cart-open {
   padding: var(--space-2) 0 var(--space-4);
 }
 
-.match-contest {
+.match-heading {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: var(--space-1);
   margin: var(--space-1) 0 var(--space-2);
+}
+
+.match-contest {
+  margin: 0;
   font-size: 18px;
   font-weight: 700;
+}
+
+.match-team-size {
+  margin: 0;
+  color: var(--color-text-faint);
+  font-size: 14px;
+  font-weight: 500;
+  line-height: 1.5;
 }
 
 .match-panel h1 {

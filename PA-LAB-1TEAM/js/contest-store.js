@@ -119,6 +119,31 @@ async function setContestHidden(id, hidden) {
   });
 }
 
+// 팀 정원. 값이 없거나 2~6이 아니면 2~4명으로 본다.
+function getTeamSize(공모전) {
+  const 최소 = 팀인원숫자(공모전 && 공모전.minTeam);
+  const 최대 = 팀인원숫자(공모전 && 공모전.maxTeam);
+  if (최소 === null || 최대 === null || 최소 > 최대) {
+    return { min: 2, max: 4 };
+  }
+  return { min: 최소, max: 최대 };
+}
+
+function 팀인원숫자(값) {
+  const 숫자 = typeof 값 === "number" ? 값 : Number(값);
+  if (!Number.isInteger(숫자) || 숫자 < 2 || 숫자 > 6) {
+    return null;
+  }
+  return 숫자;
+}
+
+// 카드와 매칭은 "2~4명 팀", 같으면 "2명 팀". 상세 값은 "2~4명" 또는 "2명".
+function 팀크기글(공모전, 팀붙이기) {
+  const 크기 = getTeamSize(공모전);
+  const 범위 = 크기.min === 크기.max ? 크기.min + "명" : 크기.min + "~" + 크기.max + "명";
+  return 팀붙이기 ? 범위 + " 팀" : 범위;
+}
+
 // 이미 받아 둔 목록. 아직 받기 전이면 기본 공모전만 돌려준다.
 function 보이는공모전목록() {
   if (공모전캐시) {

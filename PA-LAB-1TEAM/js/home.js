@@ -379,6 +379,10 @@ function 공모전카드만들기(공모전, 지금) {
   이름.className = "contest-name";
   이름.textContent = 공모전.이름;
 
+  const 팀 = document.createElement("p");
+  팀.className = "contest-team";
+  팀.textContent = typeof 팀크기글 === "function" ? 팀크기글(공모전, true) : "";
+
   const 기간 = document.createElement("p");
   기간.className = "contest-period";
   기간.textContent = 기간한줄(공모전, 상태, 지금);
@@ -396,7 +400,7 @@ function 공모전카드만들기(공모전, 지금) {
   인원.className = "contest-people";
   인원.textContent = 인원글(공모전.인원);
 
-  본문.append(상태줄, 이름, 기간, 키워드줄, 인원);
+  본문.append(상태줄, 이름, 팀, 기간, 키워드줄, 인원);
   링크.appendChild(본문);
   카드.appendChild(링크);
   if (상태 !== "마감") {
@@ -510,4 +514,199 @@ function 수정화면연결() {
   document.getElementById("edit-profile").addEventListener("click", function () {
     window.location.href = "profile-edit.html";
   });
+}
+
+let 진행번호 = 0;
+
+// 장바구니의 열린 공모전과, 내가 들어간 팀을 한 카드에 그린다.
+function 진행공모전그리기() {
+  const 칸 = document.getElementById("team-list");
+  if (!칸) {
+    return;
+  }
+  const 학생 = typeof 로그인한학생가져오기 === "function" ? 로그인한학생가져오기() : null;
+  const 나 = 학생 && typeof 공개아이디확보 === "function" ? 공개아이디확보(학생) : "";
+  if (!나 || typeof getMyCart !== "function" || typeof 내진행팀 !== "function") {
+    진행빈칸(칸, "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+    return;
+  }
+  const 번호 = ++진행번호;
+  칸.textContent = "";
+  const 기다리는중 = document.createElement("p");
+  기다리는중.className = "team-empty";
+  기다리는중.textContent = "불러오는 중이에요";
+  칸.appendChild(기다리는중);
+  Promise.all([
+    getMyCart(나),
+    내진행팀(나),
+    typeof getAllContests === "function" ? getAllContests() : Promise.resolve(typeof 보이는공모전목록 === "function" ? 보이는공모전목록() : [])
+  ]).then(function (결과) {
+    if (번호 !== 진행번호) {
+      return;
+    }
+    return 진행카드채우기(칸, 나, 결과[0] || [], 결과[1] || [], 결과[2] || [], 번호);
+  }).catch(function () {
+    if (번호 !== 진행번호) {
+      return;
+    }
+    진행빈칸(칸, "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+  });
+}
+
+function 진행카드채우기(칸, 나, 장바구니, 팀들, 공모전들, 번호) {
+  const 팀맵 = {};
+  (팀들 || []).forEach(function (팀) {
+    if (팀 && 팀.contestId && !팀맵[팀.contestId]) {
+      팀맵[팀.contestId] = 팀;
+    }
+  });
+  const 아이디들 = [];
+  (장바구니 || []).forEach(function (아이디) {
+    const 공모전 = 공모전들.find(function (항목) {
+      return 항목.id === 아이디;
+    });
+    if (공모전 && !공모전마감표시(공모전) && 아이디들.indexOf(아이디) === -1) {
+      아이디들.push(아이디);
+    }
+  });
+  Object.keys(팀맵).forEach(function (아이디) {
+    if (아이디들.indexOf(아이디) === -1) {
+      아이디들.push(아이디);
+    }
+  });
+  const 목록 = 아이디들.map(function (아이디) {
+    return 공모전들.find(function (항목) {
+      return 항목.id === 아이디;
+    });
+  }).filter(Boolean);
+  const 지금 = new Date();
+  목록.sort(function (가, 나란) {
+    const 순위 = { "접수 중": 0, "접수 예정": 1, "마감": 2 };
+    const 상태가 = 접수상태(가, 지금);
+    const 상태나 = 접수상태(나란, 지금);
+    if (순위[상태가] !== 순위[상태나]) {
+      return 순위[상태가] - 순위[상태나];
+    }
+    return new Date(가.마감) - new Date(나란.마감);
+  });
+  if (목록.length === 0) {
+    진행빈칸(칸, "진행 중인 공모전이 없어요. 공모전을 장바구니에 담아 보세요.");
+    return;
+  }
+  const 사람들 = [];
+  목록.forEach(function (공모전) {
+    const 팀 = 팀맵[공모전.id];
+    (팀 && 팀.members || []).forEach(function (아이디) {
+      if (아이디 && 아이디 !== 나 && 사람들.indexOf(아이디) === -1) {
+        사람들.push(아이디);
+      }
+    });
+  });
+  const 프로필일 = 사람들.length && typeof getProfiles === "function"
+    ? getProfiles(사람들)
+    : Promise.resolve({});
+  return 프로필일.then(function (맵) {
+    if (번호 !== 진행번호) {
+      return;
+    }
+    칸.textContent = "";
+    목록.forEach(function (공모전) {
+      칸.appendChild(진행칸(공모전, 팀맵[공모전.id], 나, 맵 || {}, 지금));
+    });
+  });
+}
+
+function 공모전마감표시(공모전) {
+  return 접수상태(공모전, new Date()) === "마감";
+}
+
+function 진행칸(공모전, 팀, 나, 프로필맵, 지금) {
+  const 상자 = document.createElement("article");
+  상자.className = "team-contest";
+  const 이름 = document.createElement("p");
+  이름.className = "team-contest-name";
+  이름.textContent = 공모전.이름 || "공모전";
+  const 정보 = document.createElement("p");
+  정보.className = "team-meta";
+  const 날 = document.createElement("span");
+  날.className = "team-dday";
+  const 상태 = 접수상태(공모전, 지금);
+  날.textContent = 상태 === "마감" ? "마감" : 디데이(new Date(공모전.마감), 지금);
+  const 인원 = document.createElement("span");
+  인원.textContent = typeof 팀크기글 === "function" ? 팀크기글(공모전, true) : "";
+  정보.append(날, 인원);
+  상자.append(이름, 정보);
+  if (팀 && (팀.members || []).length) {
+    상자.appendChild(확정팀(팀, 공모전, 나, 프로필맵));
+  } else {
+    const 없음 = document.createElement("p");
+    없음.className = "team-empty";
+    없음.textContent = "아직 확정된 팀원이 없어요";
+    const 링크 = document.createElement("a");
+    링크.className = "team-match";
+    링크.href = "matching.html?contest=" + encodeURIComponent(공모전.id || "");
+    링크.textContent = "AI 매칭";
+    상자.append(없음, 링크);
+  }
+  return 상자;
+}
+
+function 확정팀(팀, 공모전, 나, 프로필맵) {
+  const 묶음 = document.createElement("div");
+  const 최대 = 팀최대(팀, 공모전);
+  const 제목 = document.createElement("p");
+  제목.className = "team-count";
+  제목.textContent = "확정된 팀원 (" + (팀.members || []).length + "/" + 최대 + "명)";
+  묶음.appendChild(제목);
+  if ((팀.members || []).length >= 최대) {
+    const 완료 = document.createElement("p");
+    완료.className = "team-done";
+    완료.textContent = "팀 구성 완료";
+    묶음.appendChild(완료);
+  }
+  const 목록 = document.createElement("ul");
+  목록.className = "team-members";
+  const 정렬 = (팀.members || []).slice().sort(function (가, 나란) {
+    if (가 === 나) {
+      return -1;
+    }
+    if (나란 === 나) {
+      return 1;
+    }
+    return 0;
+  });
+  정렬.forEach(function (아이디) {
+    const 항목 = document.createElement("li");
+    if (아이디 === 나) {
+      항목.textContent = "나";
+    } else {
+      const 링크 = document.createElement("a");
+      링크.href = "profile.html?id=" + encodeURIComponent(아이디);
+      const 프로필 = 프로필맵[아이디];
+      링크.textContent = (프로필 && 프로필.닉네임) || "학생";
+      항목.appendChild(링크);
+    }
+    목록.appendChild(항목);
+  });
+  묶음.appendChild(목록);
+  return 묶음;
+}
+
+function 팀최대(팀, 공모전) {
+  const 숫자 = Number(팀 && 팀.max);
+  if (Number.isInteger(숫자) && 숫자 > 0) {
+    return 숫자;
+  }
+  if (typeof getTeamSize === "function") {
+    return getTeamSize(공모전).max;
+  }
+  return 4;
+}
+
+function 진행빈칸(칸, 문구) {
+  칸.textContent = "";
+  const 글 = document.createElement("p");
+  글.className = "team-empty";
+  글.textContent = 문구;
+  칸.appendChild(글);
 }

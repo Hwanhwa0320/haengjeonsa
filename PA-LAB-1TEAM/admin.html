@@ -70,6 +70,15 @@
               <p id="seed-profiles-message" class="message" hidden></p>
               <button id="seed-carts" class="ghost-button" type="button">시연용 기본 장바구니 올리기</button>
               <p id="seed-carts-message" class="message" hidden></p>
+              <button id="reset-matches" class="ghost-button" type="button">시연용 매칭 기록 초기화</button>
+              <div id="reset-matches-ask" class="contest-duplicate" hidden>
+                <p>모든 매칭 기록과 확정된 팀을 지울까요? 되돌릴 수 없어요.</p>
+                <div class="admin-form-actions">
+                  <button id="reset-matches-no" class="ghost-button" type="button">취소</button>
+                  <button id="reset-matches-yes" class="primary-button" type="button">초기화</button>
+                </div>
+              </div>
+              <p id="reset-matches-message" class="message" hidden></p>
             </div>
           </div>
 
@@ -119,6 +128,19 @@
               <div class="field">
                 <label for="contest-people">인원</label>
                 <input id="contest-people" type="text" maxlength="40" placeholder="예: 팀 2~4인">
+              </div>
+
+              <div class="field" id="field-team">
+                <span id="team-size-label">팀 인원</span>
+                <div class="team-size-row">
+                  <label for="contest-min-team">최소 인원
+                    <input id="contest-min-team" type="number" min="2" max="6" step="1" inputmode="numeric" value="2">
+                  </label>
+                  <label for="contest-max-team">최대 인원
+                    <input id="contest-max-team" type="number" min="2" max="6" step="1" inputmode="numeric" value="4">
+                  </label>
+                </div>
+                <p class="field-error" hidden></p>
               </div>
 
               <div class="field" id="field-keywords">

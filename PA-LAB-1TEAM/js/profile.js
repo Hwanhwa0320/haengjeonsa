@@ -59,7 +59,7 @@ document.addEventListener("DOMContentLoaded", function () {
     }
     const 카드 = 프로필카드만들기(자료);
     if (!내프로필인가) {
-      카드.appendChild(프로필버튼(나, 대상, 매칭에서));
+      카드.appendChild(프로필버튼(나, 대상, 매칭에서, 매칭공모전));
       카드.appendChild(신고버튼(대상.공개아이디));
     }
     영역.appendChild(카드);
@@ -111,7 +111,7 @@ function 공모전이름들(아이디들, 목록) {
   }).filter(Boolean);
 }
 
-function 프로필버튼(나, 대상, 매칭에서) {
+function 프로필버튼(나, 대상, 매칭에서, 공모전아이디) {
   const 줄 = document.createElement("div");
   줄.className = "profile-actions";
 
@@ -156,7 +156,11 @@ function 프로필버튼(나, 대상, 매칭에서) {
       채팅.disabled = true;
       안내.hidden = true;
       getOrCreateDmRoom(내아이디, 대상.공개아이디).then(function () {
-        window.location.href = "home.html?chat=" + encodeURIComponent(대상.공개아이디);
+        let 주소 = "home.html?chat=" + encodeURIComponent(대상.공개아이디);
+        if (공모전아이디) {
+          주소 += "&contest=" + encodeURIComponent(공모전아이디);
+        }
+        window.location.href = 주소;
       }).catch(function () {
         안내.textContent = "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
         안내.hidden = false;

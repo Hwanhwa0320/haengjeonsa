@@ -328,10 +328,18 @@ function 장바구니항목(공모전, 지금) {
   const 동작 = document.createElement("div");
   동작.className = "cart-item-actions";
 
-  const 매칭 = document.createElement("a");
+  const 매칭 = document.createElement(상태 === "마감" ? "button" : "a");
   매칭.className = "cart-match";
-  매칭.href = "matching.html?contest=" + encodeURIComponent(공모전.id);
   매칭.textContent = "AI 매칭";
+  if (상태 === "마감") {
+    매칭.type = "button";
+    매칭.classList.add("is-dim");
+    매칭.addEventListener("click", function () {
+      알림("마감된 공모전이에요.");
+    });
+  } else {
+    매칭.href = "matching.html?contest=" + encodeURIComponent(공모전.id);
+  }
 
   const 빼기 = document.createElement("button");
   빼기.type = "button";
@@ -387,6 +395,10 @@ function 담거나빼기(아이디, 버튼, 담으면이동) {
     return;
   }
   const 있었음 = 담겼는지(아이디);
+  if (!있었음 && 공모전마감담기(아이디)) {
+    알림("마감된 공모전이에요.");
+    return;
+  }
   if (버튼) {
     버튼.disabled = true;
   }
@@ -429,6 +441,11 @@ function 카드담기글갱신() {
 
 function 담겼는지(아이디) {
   return 담긴아이디.indexOf(아이디) !== -1;
+}
+
+function 공모전마감담기(아이디) {
+  const 공모전 = 공모전찾기(아이디);
+  return !!(공모전 && typeof 접수상태 === "function" && 접수상태(공모전, new Date()) === "마감");
 }
 
 function 개수표시() {

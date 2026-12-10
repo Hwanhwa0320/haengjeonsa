@@ -25,6 +25,7 @@ document.addEventListener("DOMContentLoaded", function () {
   목록그리기();
   기본프로필버튼준비();
   기본장바구니버튼준비();
+  매칭초기화준비();
   document.getElementById("admin-page").hidden = false;
 });
 
@@ -52,6 +53,45 @@ function 기본장바구니버튼준비() {
       안내.hidden = false;
     }).then(function () {
       버튼.disabled = false;
+    });
+  });
+}
+
+function 매칭초기화준비() {
+  const 버튼 = document.getElementById("reset-matches");
+  const 창 = document.getElementById("reset-matches-ask");
+  const 안내 = document.getElementById("reset-matches-message");
+  const 취소 = document.getElementById("reset-matches-no");
+  const 확인 = document.getElementById("reset-matches-yes");
+  if (!버튼 || !창 || !안내 || !취소 || !확인) {
+    return;
+  }
+  버튼.addEventListener("click", function () {
+    안내.hidden = true;
+    창.hidden = false;
+  });
+  취소.addEventListener("click", function () {
+    창.hidden = true;
+  });
+  확인.addEventListener("click", function () {
+    if (typeof 관리자함수 !== "function") {
+      안내.textContent = "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+      안내.hidden = false;
+      return;
+    }
+    확인.disabled = true;
+    관리자함수("admin_reset_matches", {}).then(function () {
+      창.hidden = true;
+      안내.textContent = "매칭 기록을 초기화했어요.";
+      안내.hidden = false;
+    }).catch(function (오류) {
+      if (typeof 관리자아님오류 === "function" && 관리자아님오류(오류)) {
+        return;
+      }
+      안내.textContent = "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+      안내.hidden = false;
+    }).then(function () {
+      확인.disabled = false;
     });
   });
 }
@@ -128,7 +168,11 @@ function 메뉴준비() {
       document.getElementById("contest-duplicate").hidden = true;
       const 시작값 = document.getElementById("contest-start").value;
       const 마감값 = document.getElementById("contest-end").value;
-      공모전저장(값("contest-name"), 시작값, 마감값);
+      const 팀입력 = 팀인원입력값();
+      if (!팀입력) {
+        return;
+      }
+      공모전저장(값("contest-name"), 시작값, 마감값, 팀입력);
     });
   }
 }
@@ -336,6 +380,9 @@ function 폼채우기(공모전) {
   포스터주소 = 공모전.이미지 || "";
   포스터미리보기(포스터주소);
   document.getElementById("contest-people").value = 공모전.인원 || "";
+  const 팀크기 = typeof getTeamSize === "function" ? getTeamSize(공모전) : { min: 2, max: 4 };
+  document.getElementById("contest-min-team").value = String(팀크기.min);
+  document.getElementById("contest-max-team").value = String(팀크기.max);
   고른키워드 = (공모전.키워드 || []).slice();
   키워드칩그리기();
   document.getElementById("contest-lead").value = 공모전.한줄소개 || "";
@@ -677,6 +724,10 @@ function 저장검사() {
   if (!고른구분) {
     문제("field-scope", "교내 또는 교외를 선택해 주세요.");
   }
+  const 팀입력 = 팀인원입력값();
+  if (!팀입력) {
+    문제("field-team", "팀 인원은 2~6명 사이로, 최소가 최대보다 클 수 없어요.");
+  }
 
   if (문제칸) {
     const 입력 = 문제칸.querySelector("input, textarea, button");
@@ -702,10 +753,27 @@ function 저장검사() {
     }
     return;
   }
-  공모전저장(이름, 시작값, 마감값);
+  공모전저장(이름, 시작값, 마감값, 팀입력);
 }
 
-function 공모전저장(이름, 시작값, 마감값) {
+function 팀인원입력값() {
+  const 최소 = 정수칸("contest-min-team");
+  const 최대 = 정수칸("contest-max-team");
+  if (최소 === null || 최대 === null || 최소 < 2 || 최소 > 6 || 최대 < 2 || 최대 > 6 || 최소 > 최대) {
+    return null;
+  }
+  return { min: 최소, max: 최대 };
+}
+
+function 정수칸(아이디) {
+  const 글 = document.getElementById(아이디).value.trim();
+  if (!/^\d+$/.test(글)) {
+    return null;
+  }
+  return Number(글);
+}
+
+function 공모전저장(이름, 시작값, 마감값, 팀입력) {
   const 시작 = new Date(시작값);
   const 마감 = new Date(마감값);
   const 직접키워드 = document.getElementById("keyword-input").value.trim();
@@ -722,6 +790,8 @@ function 공모전저장(이름, 시작값, 마감값) {
     시작: 일시저장값(시작값),
     마감: 일시저장값(마감값),
     인원: 값("contest-people"),
+    minTeam: 팀입력.min,
+    maxTeam: 팀입력.max,
     구분: 고른구분,
     키워드: 키워드,
     한줄소개: 값("contest-lead"),

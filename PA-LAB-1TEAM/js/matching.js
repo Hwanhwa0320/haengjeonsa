@@ -10,6 +10,7 @@ let 매칭나 = null;
 let 매칭후보맵 = {};
 let 고른성격 = [];
 let 매칭중 = false;
+let 매칭마감 = false;
 
 document.addEventListener("DOMContentLoaded", function () {
   if (typeof 학생화면지키기 === "function" && !학생화면지키기()) {
@@ -52,7 +53,16 @@ function 화면준비() {
       오류보이기("찾을 수 없는 공모전이에요.");
       return;
     }
+    if (매칭마감인가(공모전)) {
+      매칭마감 = true;
+      오류보이기("마감된 공모전이에요.");
+      return;
+    }
     document.getElementById("match-contest-name").textContent = 공모전.이름 || "";
+    const 팀글 = document.getElementById("match-team-size");
+    if (팀글) {
+      팀글.textContent = typeof 팀크기글 === "function" ? 팀크기글(공모전, true) : "";
+    }
     document.title = (공모전.이름 || "AI 매칭") + " | 행정사";
     const 기록 = 기록읽기(매칭공모전);
     if (기록.이번 && 기록.이번.length) {
@@ -100,7 +110,18 @@ function 성격칩그리기() {
   });
 }
 
+function 매칭마감인가(공모전) {
+  if (!공모전 || !공모전.마감) {
+    return false;
+  }
+  return new Date() > new Date(공모전.마감);
+}
+
 function 추천시작(이어서) {
+  if (매칭마감) {
+    오류보이기("마감된 공모전이에요.");
+    return;
+  }
   if (매칭중) {
     return;
   }
@@ -236,7 +257,7 @@ function 오류보이기(글) {
   document.getElementById("match-error-text").textContent = 글;
   const 홈 = document.getElementById("match-error-home");
   if (홈) {
-    홈.hidden = 글 !== "찾을 수 없는 공모전이에요.";
+    홈.hidden = 글 !== "찾을 수 없는 공모전이에요." && 글 !== "마감된 공모전이에요.";
   }
 }
 
