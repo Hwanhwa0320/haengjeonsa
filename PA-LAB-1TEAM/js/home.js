@@ -35,6 +35,108 @@ function 메인화면채우기(학생) {
   공모전영역준비();
   AI고지준비(학생);
   수정화면연결();
+  홈탭준비();
+}
+
+// 휴대폰 하단 탭. 없는 주소는 홈이다. PC에서는 영역을 숨기지 않는다.
+const 홈탭영역 = {
+  home: [".profile-panel", ".contest-panel"],
+  likes: [".like-card"],
+  chats: [".chat-card"],
+  mine: [".team-card"]
+};
+const 홈탭전체 = [".profile-panel", ".like-card", ".chat-card", ".team-card", ".contest-panel"];
+let 홈탭연결됨 = false;
+
+function 홈탭준비() {
+  if (!document.querySelector(".home-tabs") || 홈탭연결됨) {
+    return;
+  }
+  홈탭연결됨 = true;
+  document.querySelectorAll(".home-tab").forEach(function (버튼) {
+    버튼.addEventListener("click", function () {
+      홈탭이동(버튼.dataset.tab);
+    });
+  });
+  window.addEventListener("hashchange", 홈탭적용);
+  if (window.matchMedia) {
+    const 쿼리 = window.matchMedia("(max-width: 768px)");
+    if (쿼리.addEventListener) {
+      쿼리.addEventListener("change", 홈탭적용);
+    } else if (쿼리.addListener) {
+      쿼리.addListener(홈탭적용);
+    }
+  }
+  채팅탭점연결();
+  홈탭적용();
+}
+
+function 홈탭이름() {
+  if (location.hash === "#likes") {
+    return "likes";
+  }
+  if (location.hash === "#chats") {
+    return "chats";
+  }
+  if (location.hash === "#mine") {
+    return "mine";
+  }
+  return "home";
+}
+
+function 홈탭이동(이름) {
+  const 탭 = 홈탭영역[이름] ? 이름 : "home";
+  const 해시 = 탭 === "home" ? "" : "#" + 탭;
+  const 지금 = 홈탭이름() === "home" ? "" : "#" + 홈탭이름();
+  if (해시 === 지금) {
+    홈탭적용();
+    window.scrollTo(0, 0);
+    return;
+  }
+  if (해시) {
+    location.hash = 해시;
+  } else {
+    history.pushState(null, "", location.pathname + location.search);
+    홈탭적용();
+  }
+  window.scrollTo(0, 0);
+}
+
+function 홈탭적용() {
+  const 모바일 = window.matchMedia && window.matchMedia("(max-width: 768px)").matches;
+  const 탭 = 모바일 ? 홈탭이름() : "home";
+  const 보일영역 = 홈탭영역[탭] || 홈탭영역.home;
+  홈탭전체.forEach(function (선택) {
+    const 요소 = document.querySelector("#home " + 선택);
+    if (!요소) {
+      return;
+    }
+    요소.hidden = 모바일 && 보일영역.indexOf(선택) === -1;
+  });
+  document.querySelectorAll(".home-tab").forEach(function (버튼) {
+    const 켜짐 = 버튼.dataset.tab === 탭;
+    버튼.classList.toggle("is-on", 켜짐);
+    if (켜짐) {
+      버튼.setAttribute("aria-current", "page");
+    } else {
+      버튼.removeAttribute("aria-current");
+    }
+  });
+}
+
+function 채팅탭점연결() {
+  const 칸 = document.getElementById("chat-preview");
+  const 점 = document.getElementById("tab-chat-dot");
+  if (!칸 || !점) {
+    return;
+  }
+  const 갱신 = function () {
+    점.hidden = !칸.querySelector(".chat-unread");
+  };
+  if (typeof MutationObserver === "function") {
+    new MutationObserver(갱신).observe(칸, { childList: true, subtree: true });
+  }
+  갱신();
 }
 
 function 공모전영역준비() {
