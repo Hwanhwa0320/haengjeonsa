@@ -518,7 +518,7 @@ function 수정화면연결() {
 
 let 진행번호 = 0;
 
-// 장바구니의 열린 공모전과, 내가 들어간 팀을 한 카드에 그린다.
+// 참가한 공모전과, 내가 들어간 팀을 한 카드에 그린다. 담기만 한 공모전은 빼 둔다.
 function 진행공모전그리기() {
   const 칸 = document.getElementById("team-list");
   if (!칸) {
@@ -561,12 +561,15 @@ function 진행카드채우기(칸, 나, 장바구니, 팀들, 공모전들, 번
     }
   });
   const 아이디들 = [];
-  (장바구니 || []).forEach(function (아이디) {
-    const 공모전 = 공모전들.find(function (항목) {
-      return 항목.id === 아이디;
+  (장바구니 || []).forEach(function (항목) {
+    if (!항목 || !항목.joined || !항목.id) {
+      return;
+    }
+    const 공모전 = 공모전들.find(function (공고) {
+      return 공고.id === 항목.id;
     });
-    if (공모전 && !공모전마감표시(공모전) && 아이디들.indexOf(아이디) === -1) {
-      아이디들.push(아이디);
+    if (공모전 && !공모전마감표시(공모전) && 아이디들.indexOf(항목.id) === -1) {
+      아이디들.push(항목.id);
     }
   });
   Object.keys(팀맵).forEach(function (아이디) {
@@ -590,7 +593,7 @@ function 진행카드채우기(칸, 나, 장바구니, 팀들, 공모전들, 번
     return new Date(가.마감) - new Date(나란.마감);
   });
   if (목록.length === 0) {
-    진행빈칸(칸, "진행 중인 공모전이 없어요. 공모전을 장바구니에 담아 보세요.");
+    진행빈칸(칸, "진행 중인 공모전이 없어요. 장바구니에서 참가하기를 눌러 보세요.");
     return;
   }
   const 사람들 = [];

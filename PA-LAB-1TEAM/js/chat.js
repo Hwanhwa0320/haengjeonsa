@@ -882,10 +882,10 @@ function 매칭창열기() {
       return;
     }
     const 상대담음 = {};
-    (결과[1] || []).forEach(function (아이디) {
+    장바구니아이디만(결과[1]).forEach(function (아이디) {
       상대담음[아이디] = true;
     });
-    const 내담음 = 결과[0] || [];
+    const 내담음 = 장바구니아이디만(결과[0]);
     const 고름 = (결과[2] || []).filter(function (공모전) {
       return 내담음.indexOf(공모전.id) !== -1 && 상대담음[공모전.id] && !공모전마감인가(공모전);
     });

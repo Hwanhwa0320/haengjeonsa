@@ -41,6 +41,7 @@ function 장바구니불러오기() {
   }).then(function () {
     장바구니준비됨 = true;
     화면갱신();
+    담은학생주소열기();
   });
 }
 
@@ -208,11 +209,33 @@ function 패널준비() {
   닫기.addEventListener("click", 패널닫기);
   머리.append(제목, 닫기);
 
+  const 확인 = document.createElement("div");
+  확인.id = "cart-remove-ask";
+  확인.className = "cart-remove-ask";
+  확인.hidden = true;
+  const 확인글 = document.createElement("p");
+  확인글.textContent = "참가 중인 공모전이에요. 빼면 진행 중인 공모전에서도 사라져요.";
+  const 확인버튼 = document.createElement("div");
+  확인버튼.className = "cart-remove-ask-actions";
+  const 취소 = document.createElement("button");
+  취소.type = "button";
+  취소.className = "ghost-button";
+  취소.textContent = "취소";
+  취소.addEventListener("click", 빼기확인닫기);
+  const 확정 = document.createElement("button");
+  확정.type = "button";
+  확정.id = "cart-remove-yes";
+  확정.className = "primary-button";
+  확정.textContent = "빼기";
+  확정.addEventListener("click", 빼기확인);
+  확인버튼.append(취소, 확정);
+  확인.append(확인글, 확인버튼);
+
   const 목록 = document.createElement("div");
   목록.className = "cart-list";
 
-  패널.append(머리, 목록);
-  document.body.append(배경, 패널);
+  패널.append(머리, 확인, 목록);
+  document.body.append(배경, 패널, 담은학생패널());
 }
 
 function 패널열기() {
@@ -235,6 +258,7 @@ function 패널닫기() {
     패널.classList.remove("is-open");
   }
   document.body.classList.remove("cart-open");
+  담은학생닫기();
 }
 
 function 패널목록그리기() {
@@ -289,76 +313,159 @@ function 빈장바구니() {
 
 function 장바구니항목(공모전, 지금) {
   const 상태 = 접수상태(공모전, 지금);
-  const 줄 = document.createElement("div");
-  줄.className = "cart-item" + (상태 === "마감" ? " is-closed" : "");
+  const 마감 = 상태 === "마감";
+  const 참가 = 참가중인지(공모전.id);
+  const 줄 = document.createElement("article");
+  줄.className = "cart-item" + (마감 ? " is-closed" : "");
 
+  const 윗줄 = document.createElement("div");
+  윗줄.className = "cart-item-head";
   const 링크 = document.createElement("a");
-  링크.className = "cart-item-link";
+  링크.className = "cart-item-name";
   링크.href = "contest.html?id=" + 공모전.id;
+  링크.textContent = 공모전.이름;
+  const 정보 = document.createElement("p");
+  정보.className = "cart-item-meta";
+  const 날 = document.createElement("span");
+  날.className = "cart-item-dday";
+  날.textContent = 마감 ? "마감" : 디데이(new Date(공모전.마감), 지금);
+  const 팀 = document.createElement("span");
+  팀.textContent = typeof 팀크기글 === "function" ? 팀크기글(공모전, true) : "";
+  정보.append(날, 팀);
+  윗줄.append(링크, 정보);
 
-  const 그림 = document.createElement("img");
-  그림.className = "cart-thumb";
-  그림.alt = "";
-  그림.src = 공모전.이미지;
-  그림.addEventListener("error", function () {
-    그림.remove();
-  });
-
-  const 글 = document.createElement("div");
-  글.className = "cart-item-text";
-  const 이름 = document.createElement("p");
-  이름.className = "cart-item-name";
-  이름.textContent = 공모전.이름;
-
-  const 상태줄 = document.createElement("div");
-  상태줄.className = "contest-status-row";
-  const 배지 = document.createElement("p");
-  배지.className = "contest-status " + 상태클래스(상태);
-  배지.textContent = 상태;
-  상태줄.appendChild(배지);
-  if (상태 === "접수 중") {
-    const 남은날 = document.createElement("p");
-    남은날.className = "contest-dday";
-    남은날.textContent = 디데이(new Date(공모전.마감), 지금);
-    상태줄.appendChild(남은날);
+  const 참가줄 = document.createElement("div");
+  참가줄.className = "cart-join-row";
+  if (참가) {
+    const 상태버튼 = document.createElement("button");
+    상태버튼.type = "button";
+    상태버튼.className = "cart-join is-on";
+    상태버튼.disabled = true;
+    상태버튼.textContent = "참가 중 ✓";
+    const 취소 = document.createElement("button");
+    취소.type = "button";
+    취소.className = "cart-join-cancel";
+    취소.textContent = "참가 취소";
+    취소.addEventListener("click", function () {
+      참가바꾸기(공모전.id, false, 취소);
+    });
+    참가줄.append(상태버튼, 취소);
+  } else {
+    const 참가버튼 = document.createElement("button");
+    참가버튼.type = "button";
+    참가버튼.className = "cart-join" + (마감 ? " is-dim" : "");
+    참가버튼.textContent = "참가하기";
+    참가버튼.addEventListener("click", function () {
+      if (마감) {
+        알림("마감된 공모전이에요.");
+        return;
+      }
+      참가바꾸기(공모전.id, true, 참가버튼);
+    });
+    참가줄.appendChild(참가버튼);
   }
-  글.append(이름, 상태줄);
-  링크.append(그림, 글);
 
   const 동작 = document.createElement("div");
   동작.className = "cart-item-actions";
-
-  const 매칭 = document.createElement(상태 === "마감" ? "button" : "a");
-  매칭.className = "cart-match";
+  const 매칭 = document.createElement(마감 ? "button" : "a");
+  매칭.className = "cart-match" + (마감 ? " is-dim" : "");
   매칭.textContent = "AI로 팀원 찾기";
-  if (상태 === "마감") {
+  if (마감) {
     매칭.type = "button";
-    매칭.classList.add("is-dim");
     매칭.addEventListener("click", function () {
       알림("마감된 공모전이에요.");
     });
   } else {
     매칭.href = "matching.html?contest=" + encodeURIComponent(공모전.id);
   }
+  const 학생보기 = document.createElement("button");
+  학생보기.type = "button";
+  학생보기.className = "cart-students";
+  학생보기.textContent = "담은 학생 보기";
+  학생보기.addEventListener("click", function () {
+    담은학생열기(공모전);
+  });
+  동작.append(매칭, 학생보기);
 
+  const 빼기줄 = document.createElement("div");
+  빼기줄.className = "cart-remove-row";
   const 빼기 = document.createElement("button");
   빼기.type = "button";
   빼기.className = "cart-remove";
   빼기.textContent = "빼기";
   빼기.addEventListener("click", function () {
-    담거나빼기(공모전.id, 빼기, false);
+    빼기누르기(공모전.id, 빼기);
   });
+  빼기줄.appendChild(빼기);
 
-  동작.append(매칭, 빼기);
-  줄.append(링크, 동작);
+  줄.append(윗줄, 참가줄, 동작, 빼기줄);
   return 줄;
+}
+
+let 빼기아이디 = "";
+
+function 빼기누르기(아이디, 버튼) {
+  if (참가중인지(아이디)) {
+    빼기아이디 = 아이디;
+    const 창 = document.getElementById("cart-remove-ask");
+    if (창) {
+      창.hidden = false;
+    }
+    return;
+  }
+  담거나빼기(아이디, 버튼, false);
+}
+
+function 빼기확인닫기() {
+  빼기아이디 = "";
+  const 창 = document.getElementById("cart-remove-ask");
+  if (창) {
+    창.hidden = true;
+  }
+}
+
+function 빼기확인() {
+  const 아이디 = 빼기아이디;
+  빼기확인닫기();
+  if (아이디) {
+    담거나빼기(아이디, null, false);
+  }
+}
+
+function 참가바꾸기(아이디, 참가, 버튼) {
+  if (!내장바구니아이디 || typeof setJoined !== "function") {
+    알림(장바구니실패글());
+    return;
+  }
+  if (버튼) {
+    버튼.disabled = true;
+  }
+  setJoined(내장바구니아이디, 아이디, 참가).then(function () {
+    담긴아이디.forEach(function (항목) {
+      if (항목 && 항목.id === 아이디) {
+        항목.joined = !!참가;
+      }
+    });
+    화면갱신();
+    if (참가) {
+      알림("참가했어요. 홈의 진행 중인 공모전에서 볼 수 있어요.");
+    }
+    if (typeof 진행공모전그리기 === "function") {
+      진행공모전그리기();
+    }
+  }).catch(function () {
+    if (버튼) {
+      버튼.disabled = false;
+    }
+    알림(장바구니실패글());
+  });
 }
 
 // 접수 중인 공고는 마감이 가까운 순. 마감된 공고는 맨 아래.
 // 이 화면에서 찾을 수 없는 공모전은 빼 둔다.
 function 정렬된목록() {
   const 지금 = new Date();
-  return 담긴아이디
+  return (typeof 장바구니아이디만 === "function" ? 장바구니아이디만(담긴아이디) : 담긴아이디)
     .map(공모전찾기)
     .filter(function (공모전) {
       return 공모전;
@@ -407,13 +514,16 @@ function 담거나빼기(아이디, 버튼, 담으면이동) {
     : addToCart(내장바구니아이디, 아이디);
   작업.then(function () {
     if (있었음) {
-      담긴아이디 = 담긴아이디.filter(function (값) {
-        return 값 !== 아이디;
+      담긴아이디 = 담긴아이디.filter(function (항목) {
+        return !항목 || 항목.id !== 아이디;
       });
-    } else if (담긴아이디.indexOf(아이디) === -1) {
-      담긴아이디.unshift(아이디);
+    } else if (!담겼는지(아이디)) {
+      담긴아이디.unshift({ id: 아이디, joined: false });
     }
     화면갱신();
+    if (있었음 && typeof 진행공모전그리기 === "function") {
+      진행공모전그리기();
+    }
     if (!있었음 && 담으면이동) {
       window.location.href = "matching.html?contest=" + encodeURIComponent(아이디);
       return;
@@ -440,7 +550,15 @@ function 카드담기글갱신() {
 }
 
 function 담겼는지(아이디) {
-  return 담긴아이디.indexOf(아이디) !== -1;
+  return 담긴아이디.some(function (항목) {
+    return 항목 && 항목.id === 아이디;
+  });
+}
+
+function 참가중인지(아이디) {
+  return 담긴아이디.some(function (항목) {
+    return 항목 && 항목.id === 아이디 && 항목.joined;
+  });
 }
 
 function 공모전마감담기(아이디) {
@@ -473,6 +591,240 @@ function 알림(문구) {
   알림.타이머 = setTimeout(function () {
     박스.hidden = true;
   }, 2000);
+}
+
+let 담은목록 = [];
+let 담은확정 = {};
+let 담은공모전 = null;
+let 참여만보기 = false;
+
+function 담은학생패널() {
+  const 패널 = document.createElement("aside");
+  패널.id = "saver-panel";
+  패널.className = "saver-panel";
+  패널.hidden = true;
+  패널.setAttribute("aria-label", "이 공모전에 관심 있는 학생");
+
+  const 머리 = document.createElement("div");
+  머리.className = "saver-head";
+  const 뒤로 = document.createElement("button");
+  뒤로.type = "button";
+  뒤로.className = "saver-back";
+  뒤로.textContent = "← 장바구니로";
+  뒤로.addEventListener("click", 담은학생닫기);
+  const 닫기 = document.createElement("button");
+  닫기.type = "button";
+  닫기.className = "cart-close";
+  닫기.setAttribute("aria-label", "닫기");
+  닫기.textContent = "닫기";
+  닫기.addEventListener("click", 담은학생닫기);
+  const 제목줄 = document.createElement("div");
+  제목줄.className = "saver-title-row";
+  제목줄.append(뒤로, 닫기);
+
+  const 제목 = document.createElement("h2");
+  제목.textContent = "이 공모전에 관심 있는 학생";
+  const 이름 = document.createElement("p");
+  이름.id = "saver-contest";
+  이름.className = "saver-contest";
+  const 수 = document.createElement("p");
+  수.id = "saver-count";
+  수.className = "saver-count";
+
+  const 거름 = document.createElement("label");
+  거름.className = "saver-filter";
+  const 체크 = document.createElement("input");
+  체크.id = "saver-open-only";
+  체크.type = "checkbox";
+  체크.addEventListener("change", function () {
+    참여만보기 = 체크.checked;
+    담은학생그리기();
+  });
+  const 체크글 = document.createElement("span");
+  체크글.textContent = "팀원 모집 참여 가능한 학생만 보기";
+  거름.append(체크, 체크글);
+
+  const 목록 = document.createElement("div");
+  목록.id = "saver-list";
+  목록.className = "saver-list";
+
+  머리.append(제목줄, 제목, 이름, 수, 거름);
+  패널.append(머리, 목록);
+  return 패널;
+}
+
+function 담은학생주소열기() {
+  const 아이디 = new URLSearchParams(window.location.search).get("students");
+  if (!아이디) {
+    return;
+  }
+  const 공모전 = 공모전찾기(아이디);
+  if (!공모전) {
+    return;
+  }
+  패널열기();
+  담은학생열기(공모전);
+}
+
+function 담은학생열기(공모전) {
+  if (!공모전 || !공모전.id) {
+    return;
+  }
+  담은공모전 = 공모전;
+  참여만보기 = false;
+  const 체크 = document.getElementById("saver-open-only");
+  if (체크) {
+    체크.checked = false;
+  }
+  const 이름 = document.getElementById("saver-contest");
+  if (이름) {
+    이름.textContent = 공모전.이름 || "";
+  }
+  const 수 = document.getElementById("saver-count");
+  if (수) {
+    수.textContent = "";
+  }
+  담은목록 = [];
+  담은확정 = {};
+  담은학생안내("불러오는 중이에요");
+  const 패널 = document.getElementById("saver-panel");
+  if (패널) {
+    패널.hidden = false;
+  }
+  const 공모전아이디 = 공모전.id;
+  const 정지일 = typeof 정지아이디받기 === "function" ? 정지아이디받기() : Promise.resolve([]);
+  const 확정일 = typeof 공모전확정아이디 === "function" ? 공모전확정아이디(공모전아이디) : Promise.resolve([]);
+  Promise.all([
+    getStudentsByContest(공모전아이디, 내장바구니아이디),
+    정지일,
+    확정일
+  ]).then(function (결과) {
+    if (!담은공모전 || 담은공모전.id !== 공모전아이디) {
+      return;
+    }
+    const 정지 = {};
+    (결과[1] || []).forEach(function (아이디) {
+      정지[아이디] = true;
+    });
+    const 아이디들 = (결과[0] || []).filter(function (아이디) {
+      return 아이디 && !정지[아이디];
+    });
+    담은확정 = {};
+    (결과[2] || []).forEach(function (아이디) {
+      담은확정[아이디] = true;
+    });
+    if (!아이디들.length || typeof getProfiles !== "function") {
+      담은목록 = [];
+      담은학생그리기();
+      return;
+    }
+    return getProfiles(아이디들).then(function (맵) {
+      if (!담은공모전 || 담은공모전.id !== 공모전아이디) {
+        return;
+      }
+      담은목록 = 아이디들.map(function (아이디) {
+        return { id: 아이디, profile: (맵 && 맵[아이디]) || {} };
+      });
+      담은학생그리기();
+    });
+  }).catch(function () {
+    if (!담은공모전 || 담은공모전.id !== 공모전아이디) {
+      return;
+    }
+    담은학생안내("정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+  });
+}
+
+function 담은학생닫기() {
+  담은공모전 = null;
+  const 패널 = document.getElementById("saver-panel");
+  if (패널) {
+    패널.hidden = true;
+  }
+}
+
+function 담은학생안내(문구) {
+  const 목록 = document.getElementById("saver-list");
+  const 수 = document.getElementById("saver-count");
+  if (수 && !담은목록.length) {
+    수.textContent = "";
+  }
+  if (!목록) {
+    return;
+  }
+  목록.textContent = "";
+  const 글 = document.createElement("p");
+  글.className = "saver-empty";
+  글.textContent = 문구;
+  목록.appendChild(글);
+}
+
+function 담은학생그리기() {
+  const 목록칸 = document.getElementById("saver-list");
+  const 수 = document.getElementById("saver-count");
+  if (!목록칸) {
+    return;
+  }
+  if (수) {
+    수.textContent = 담은목록.length + "명이 담았어요";
+  }
+  const 보일목록 = 담은목록.filter(function (항목) {
+    if (!참여만보기) {
+      return true;
+    }
+    return 항목.profile && 항목.profile.참여상태 === "팀원 모집 참여 가능";
+  });
+  목록칸.textContent = "";
+  if (!담은목록.length) {
+    const 글 = document.createElement("p");
+    글.className = "saver-empty";
+    글.textContent = "아직 이 공모전을 담은 학생이 없어요.";
+    목록칸.appendChild(글);
+    return;
+  }
+  if (!보일목록.length) {
+    const 글 = document.createElement("p");
+    글.className = "saver-empty";
+    글.textContent = "팀원 모집 참여 가능한 학생이 없어요.";
+    목록칸.appendChild(글);
+    return;
+  }
+  보일목록.forEach(function (항목) {
+    목록칸.appendChild(담은학생칸(항목));
+  });
+}
+
+function 담은학생칸(항목) {
+  const 프로필 = 항목.profile || {};
+  const 칸 = document.createElement("a");
+  칸.className = "saver-card";
+  칸.href = "profile.html?id=" + encodeURIComponent(항목.id)
+    + "&from=cart&contest=" + encodeURIComponent(담은공모전 ? 담은공모전.id : "");
+  const 이름 = document.createElement("p");
+  이름.className = "saver-name";
+  이름.textContent = 프로필.닉네임 || "학생";
+  const 소개 = document.createElement("p");
+  소개.className = "saver-intro";
+  소개.textContent = 프로필.소개 || "소개가 아직 없어요";
+  const 칩줄 = document.createElement("div");
+  칩줄.className = "saver-chips";
+  (프로필.강점 || []).slice(0, 3).forEach(function (강점) {
+    const 칩 = document.createElement("span");
+    칩.className = "keyword-tag";
+    칩.textContent = 강점;
+    칩줄.appendChild(칩);
+  });
+  const 상태 = document.createElement("p");
+  상태.className = "saver-status";
+  상태.textContent = 프로필.참여상태 || "참여 상태를 아직 고르지 않았어요";
+  칸.append(이름, 소개, 칩줄, 상태);
+  if (담은확정[항목.id]) {
+    const 확정 = document.createElement("p");
+    확정.className = "saver-locked";
+    확정.textContent = "팀 확정";
+    칸.appendChild(확정);
+  }
+  return 칸;
 }
 
 // 예전에는 이 브라우저의 localStorage("행정사_장바구니")에 학번별로 저장했다.

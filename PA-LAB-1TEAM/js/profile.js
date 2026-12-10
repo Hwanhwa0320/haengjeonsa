@@ -13,6 +13,7 @@ document.addEventListener("DOMContentLoaded", function () {
   const 주소 = new URLSearchParams(window.location.search);
   const 공개아이디 = 주소.get("id");
   const 매칭에서 = 주소.get("from") === "matching";
+  const 장바구니에서 = 주소.get("from") === "cart";
   const 매칭공모전 = 주소.get("contest") || "";
   const 대상 = 공개아이디 ? 공개아이디로찾기(공개아이디) : 학번으로찾기(나.학번);
 
@@ -27,8 +28,8 @@ document.addEventListener("DOMContentLoaded", function () {
 
   getProfile(대상.공개아이디).then(function (프로필) {
     return Promise.all([
-      getMyCart(대상.공개아이디).then(function (아이디들) {
-        return 아이디들;
+      getMyCart(대상.공개아이디).then(function (목록) {
+        return typeof 장바구니아이디만 === "function" ? 장바구니아이디만(목록) : 목록;
       }).catch(function () {
         return null;
       }),
@@ -50,16 +51,21 @@ document.addEventListener("DOMContentLoaded", function () {
     if (!내프로필인가) {
       document.getElementById("profile-edit-link").hidden = true;
     }
-    if (매칭에서 && 매칭공모전) {
+    if ((매칭에서 || 장바구니에서) && 매칭공모전) {
       const 돌아가기 = 도구.querySelector("a.profile-link");
       if (돌아가기) {
-        돌아가기.href = "matching.html?contest=" + encodeURIComponent(매칭공모전);
-        돌아가기.textContent = "← 추천 목록으로";
+        if (장바구니에서) {
+          돌아가기.href = "home.html?students=" + encodeURIComponent(매칭공모전);
+          돌아가기.textContent = "← 목록으로";
+        } else {
+          돌아가기.href = "matching.html?contest=" + encodeURIComponent(매칭공모전);
+          돌아가기.textContent = "← 추천 목록으로";
+        }
       }
     }
     const 카드 = 프로필카드만들기(자료);
     if (!내프로필인가) {
-      카드.appendChild(프로필버튼(나, 대상, 매칭에서, 매칭공모전));
+      카드.appendChild(프로필버튼(나, 대상, 매칭에서 || 장바구니에서, 매칭공모전));
       카드.appendChild(신고버튼(대상.공개아이디));
     }
     영역.appendChild(카드);

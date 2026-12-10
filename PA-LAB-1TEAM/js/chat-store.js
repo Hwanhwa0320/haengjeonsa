@@ -555,6 +555,27 @@ async function 매칭누르기(나, 상대, 공모전아이디, 최대인원, �
   return "bad";
 }
 
+// 이 공모전에서 팀이 확정된 학생. 학번은 읽지 않는다.
+async function 공모전확정아이디(contestId) {
+  if (!contestId) {
+    return [];
+  }
+  const 결과 = await 채팅클라이언트()
+    .from("team_members")
+    .select("user_id")
+    .eq("contest_id", contestId);
+  if (결과.error) {
+    throw 결과.error;
+  }
+  const 아이디들 = [];
+  (결과.data || []).forEach(function (행) {
+    if (행.user_id && 아이디들.indexOf(행.user_id) === -1) {
+      아이디들.push(행.user_id);
+    }
+  });
+  return 아이디들;
+}
+
 // 내가 들어간 팀과 그 팀원. 학번은 읽지 않는다.
 async function 내진행팀(나) {
   if (!나) {

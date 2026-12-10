@@ -11,21 +11,55 @@ function 장바구니클라이언트() {
   return window.sb;
 }
 
-// 내가 담은 공모전 아이디. 최근에 담은 것이 앞이다.
+// 내가 담은 공모전. 최근에 담은 것이 앞이고, 참가 여부도 함께 준다.
 async function getMyCart(userId) {
   const 결과 = await 장바구니클라이언트()
     .from("cart_items")
-    .select("contest_id, created_at")
+    .select("contest_id, created_at, joined")
     .eq("user_id", userId)
     .order("created_at", { ascending: false });
   if (결과.error) {
     throw 결과.error;
   }
   return (결과.data || []).map(function (행) {
-    return 행.contest_id;
-  }).filter(function (아이디) {
-    return !!아이디;
+    return {
+      id: 행.contest_id,
+      joined: !!행.joined
+    };
+  }).filter(function (항목) {
+    return !!항목.id;
   });
+}
+
+// 예전에 아이디만 쓰던 곳과, 참가 여부가 붙은 목록을 같이 받는다.
+function 장바구니아이디만(목록) {
+  const 아이디들 = [];
+  (목록 || []).forEach(function (항목) {
+    const 아이디 = typeof 항목 === "string" ? 항목 : (항목 && 항목.id);
+    if (아이디 && 아이디들.indexOf(아이디) === -1) {
+      아이디들.push(아이디);
+    }
+  });
+  return 아이디들;
+}
+
+// 참가하면 지금 시각을 적고, 취소하면 시각을 비운다. 다른 칸은 건드리지 않는다.
+async function setJoined(userId, contestId, joined) {
+  if (!userId || !contestId) {
+    throw new Error(장바구니실패문구);
+  }
+  const 참가 = !!joined;
+  const 결과 = await 장바구니클라이언트()
+    .from("cart_items")
+    .update({
+      joined: 참가,
+      joined_at: 참가 ? new Date().toISOString() : null
+    })
+    .eq("user_id", userId)
+    .eq("contest_id", contestId);
+  if (결과.error) {
+    throw 결과.error;
+  }
 }
 
 // 이미 담겨 있으면 그냥 넘어간다.
@@ -70,12 +104,13 @@ async function removeFromCart(userId, contestId) {
   }
 }
 
-// 그 공모전을 담은 학생. 나는 빼 둔다. 화면은 다음 단계에서 쓴다.
+// 그 공모전을 담은 학생. 나는 빼 두고, 최근에 담은 사람이 앞이다.
 async function getStudentsByContest(contestId, myId) {
   const 결과 = await 장바구니클라이언트()
     .from("cart_items")
-    .select("user_id")
-    .eq("contest_id", contestId);
+    .select("user_id, created_at")
+    .eq("contest_id", contestId)
+    .order("created_at", { ascending: false });
   if (결과.error) {
     throw 결과.error;
   }
