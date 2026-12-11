@@ -122,7 +122,7 @@ async function hasSharedContest(myId, otherId) {
 // before_join: 마감 전이고, 아직 참가하지 않음. [참가하기]
 // joined: 마감 전이고, 참가함(장바구니 joined 또는 팀 확정). [참가중]
 // closed_not_joined: 마감 후이고, 참가하지 않음. 버튼 없이 "마감된 공모전"
-// completed_ready: 마감 후이고, 참가함. [참여완료]로 증명·상호평가에 들어간다
+// completed_ready: 마감 후이고, 참가함. 홈에서 상호평가를 연다.
 function getJoinState(contest, joined, inTeam) {
   const 마감후 = 참가마감후(contest);
   const 참가함 = !!joined || !!inTeam;

@@ -403,7 +403,7 @@ function 장바구니항목(공모전, 지금) {
   return 줄;
 }
 
-// 마감 전이면 참가하기·참가중, 마감 후면 마감 글 또는 참여완료만 둔다.
+// 마감 전이면 참가하기·참가중, 마감 후면 글이나 참여 완료 배지만 둔다.
 function 참가상태칸(공모전, 참가, 팀확정) {
   const 상태 = typeof getJoinState === "function"
     ? getJoinState(공모전, 참가, 팀확정)
@@ -415,16 +415,16 @@ function 참가상태칸(공모전, 참가, 팀확정) {
     return 글;
   }
   if (상태 === "completed_ready") {
-    const 완료 = document.createElement("button");
-    완료.type = "button";
-    완료.className = "cart-join is-done";
-    완료.textContent = "참여완료";
-    완료.addEventListener("click", function () {
-      if (typeof openCompletion === "function") {
-        openCompletion(공모전.id);
-      }
-    });
-    return 완료;
+    const 묶음 = document.createElement("div");
+    묶음.className = "cart-done-block";
+    const 배지 = document.createElement("span");
+    배지.className = "cart-done-badge";
+    배지.textContent = "참여 완료";
+    const 안내 = document.createElement("p");
+    안내.className = "cart-done-hint";
+    안내.textContent = "상호평가는 홈 '진행 중인 공모전'에서 할 수 있어요";
+    묶음.append(배지, 안내);
+    return 묶음;
   }
   if (상태 === "joined") {
     const 상태버튼 = document.createElement("button");

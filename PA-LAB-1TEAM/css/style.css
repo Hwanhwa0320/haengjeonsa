@@ -257,19 +257,31 @@
 
 .review-actions {
   display: flex;
-  flex-wrap: wrap;
+  flex-direction: column;
   gap: var(--space-1);
   margin-top: var(--space-2);
 }
 
-.review-actions .ghost-button,
-.review-actions .primary-button {
-  flex: 1 1 140px;
+.review-actions .ghost-button {
+  width: 100%;
   white-space: nowrap;
 }
 
-.review-submit:disabled {
-  opacity: 0.45;
+.review-actions .review-submit {
+  width: 100%;
+  min-height: 56px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-point);
+  color: #fff;
+  font-size: 18px;
+  font-weight: 700;
+}
+
+.review-actions .review-submit:disabled {
+  background: var(--color-line);
+  color: var(--color-text-sub);
+  opacity: 1;
   cursor: default;
 }
 
@@ -287,197 +299,6 @@
   .review-person .pill {
     font-size: 13px;
   }
-}
-
-/* 참여완료의 활동 증명 폼. */
-.proof-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-2);
-  background: rgba(0, 0, 0, 0.4);
-}
-
-.proof-card {
-  display: flex;
-  flex-direction: column;
-  width: min(520px, 100%);
-  max-height: calc(100vh - 32px);
-  max-height: calc(100dvh - 32px);
-  overflow: hidden;
-  padding: var(--space-3);
-  border-radius: var(--radius-card);
-  background: var(--color-card);
-  box-shadow: var(--shadow-card);
-}
-
-.proof-card h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.proof-card > p {
-  margin: var(--space-2) 0 0;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.proof-body {
-  min-height: 0;
-  margin-top: var(--space-2);
-  overflow: auto;
-}
-
-.proof-reject {
-  margin: 0 0 var(--space-2);
-  color: var(--color-point);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.proof-field {
-  margin-top: var(--space-2);
-}
-
-.proof-field:first-child {
-  margin-top: 0;
-}
-
-.proof-field label {
-  display: block;
-  margin-bottom: var(--space-1);
-  font-size: 14px;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.proof-field input,
-.proof-field textarea {
-  display: block;
-  width: 100%;
-  box-sizing: border-box;
-  padding: var(--space-1) var(--space-2);
-}
-
-.proof-field textarea {
-  min-height: 96px;
-  resize: vertical;
-}
-
-.proof-field input.is-readonly {
-  background: var(--color-bg);
-  color: var(--color-text-sub);
-}
-
-.proof-hint,
-.proof-count {
-  margin: var(--space-1) 0 0;
-  color: var(--color-text-sub);
-  font-size: 13px;
-  line-height: 1.5;
-}
-
-.proof-count {
-  text-align: right;
-}
-
-.proof-error:empty {
-  display: none;
-}
-
-.proof-error:not(:empty) {
-  margin: var(--space-1) 0 0;
-  color: var(--color-point);
-  font-size: 14px;
-  line-height: 1.45;
-}
-
-.proof-message:empty {
-  display: none;
-}
-
-.proof-message:not(:empty) {
-  margin: var(--space-2) 0 0;
-  padding: var(--space-1) var(--space-2);
-  border-radius: var(--radius-control);
-  background: rgba(242, 140, 40, 0.12);
-  color: var(--color-point);
-  font-size: 14px;
-  line-height: 1.5;
-}
-
-.proof-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: var(--space-1);
-  margin-top: var(--space-2);
-}
-
-.proof-actions .ghost-button,
-.proof-actions .primary-button {
-  flex: 1 1 140px;
-  white-space: nowrap;
-}
-
-.proof-submit:disabled,
-.proof-actions button:disabled {
-  opacity: 0.45;
-  cursor: default;
-}
-
-.proof-card > .primary-button {
-  width: 100%;
-  margin-top: var(--space-2);
-  white-space: nowrap;
-}
-
-@media (max-width: 360px) {
-  .proof-card {
-    padding: var(--space-2);
-  }
-}
-
-/* 참여완료를 누르면 여는 안내. 나중에 증명 폼으로 바뀐다. */
-.completion-modal {
-  position: fixed;
-  inset: 0;
-  z-index: 30;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  padding: var(--space-2);
-  background: rgba(0, 0, 0, 0.4);
-}
-
-.completion-card {
-  width: min(360px, 100%);
-  padding: var(--space-3);
-  border-radius: var(--radius-card);
-  background: var(--color-card);
-  box-shadow: var(--shadow-card);
-}
-
-.completion-card h2 {
-  margin: 0;
-  font-size: 18px;
-  font-weight: 700;
-  line-height: 1.4;
-}
-
-.completion-card p {
-  margin: var(--space-2) 0;
-  font-size: 14px;
-  line-height: 1.6;
-}
-
-.completion-card .primary-button {
-  width: 100%;
-  white-space: nowrap;
 }
 
 /* 로그인 직후 개인정보 처리방침. 바깥을 눌러도 닫히지 않는다. */
@@ -2177,10 +1998,32 @@ body.cart-open {
   color: var(--color-main);
 }
 
-.cart-join.is-done {
-  border-color: var(--color-point);
-  background: var(--color-point);
-  color: #fff;
+.cart-done-block {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 4px;
+  min-width: 0;
+}
+
+.cart-done-badge {
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-line);
+  color: var(--color-text-sub);
+  font-size: 12px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  cursor: default;
+}
+
+.cart-done-hint {
+  margin: 0;
+  color: var(--color-text-faint);
+  font-size: 12px;
+  line-height: 1.45;
+  word-break: keep-all;
 }
 
 .cart-join:disabled {
@@ -2560,33 +2403,25 @@ button.cart-match {
 }
 
 .team-join-badge,
-.team-complete {
+.team-done-badge {
   flex: 0 0 auto;
-  white-space: nowrap;
-}
-
-.team-join-badge {
   padding: 2px var(--space-1);
   border-radius: var(--radius-pill);
-  background: var(--color-main);
-  color: #fff;
   font-size: 12px;
   font-weight: 700;
   line-height: 1.4;
+  white-space: nowrap;
+  cursor: default;
 }
 
-.team-complete {
-  min-height: 28px;
-  padding: 0 var(--space-1);
-  border: 1px solid var(--color-point);
-  border-radius: var(--radius-control);
+.team-join-badge {
+  background: var(--color-main);
+  color: #fff;
+}
+
+.team-done-badge {
   background: var(--color-point);
   color: #fff;
-  font: inherit;
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.2;
-  cursor: pointer;
 }
 
 .team-meta {
@@ -2619,30 +2454,113 @@ button.cart-match {
   font-weight: 700;
 }
 
-.team-members {
+.team-member-box {
   margin: var(--space-1) 0 0;
   padding: 0;
   list-style: none;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  overflow: hidden;
 }
 
-.team-members li {
-  margin: 0;
-  font-size: 14px;
-  line-height: 1.6;
-  word-break: keep-all;
+.team-member-box li + li {
+  border-top: 1px solid var(--color-line);
 }
 
-.team-members a,
-.team-match {
+.team-member-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-height: 48px;
+  padding: 0 var(--space-2);
+  color: var(--color-text);
+  text-decoration: none;
+}
+
+a.team-member-row {
+  cursor: pointer;
+}
+
+.team-member-avatar {
+  display: inline-flex;
+  flex: 0 0 32px;
+  align-items: center;
+  justify-content: center;
+  width: 32px;
+  height: 32px;
+  border-radius: 50%;
+  background: rgba(30, 58, 110, 0.12);
   color: var(--color-main);
   font-size: 14px;
   font-weight: 700;
-  text-decoration: none;
+}
+
+.team-member-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.team-member-me {
+  flex: 0 0 auto;
+  padding: 2px var(--space-1);
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text-sub);
+  font-size: 12px;
+  font-weight: 700;
+  cursor: default;
+}
+
+.team-member-go {
+  flex: 0 0 auto;
+  color: var(--color-text-faint);
+  font-size: 18px;
+  line-height: 1;
+}
+
+.team-review-block {
+  margin-top: var(--space-2);
+}
+
+.team-review {
+  width: 100%;
+  min-height: 56px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: var(--color-point);
+  color: #fff;
+  font: inherit;
+  font-size: 18px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.team-review:disabled {
+  background: var(--color-line);
+  color: var(--color-text-sub);
+  cursor: default;
+}
+
+.team-review-hint {
+  margin: 4px 0 0;
+  color: var(--color-text-faint);
+  font-size: 12px;
+  line-height: 1.5;
 }
 
 .team-match {
   display: inline-block;
   margin-top: var(--space-1);
+  color: var(--color-main);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
 }
 
 .chat-card-head,
@@ -3539,9 +3457,70 @@ button.cart-match {
   resize: vertical;
 }
 
-.admin-form input[type="datetime-local"] {
+.time-picker {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.time-date {
   height: 48px;
   padding: 0 var(--space-1);
+}
+
+.time-ampm,
+.time-hours,
+.time-minutes {
+  display: grid;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
+.time-ampm {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+}
+
+.time-hours {
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+}
+
+.time-minutes {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+.time-choice {
+  min-width: 0;
+  min-height: 40px;
+  padding: 0 4px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.time-choice.is-on {
+  border-color: var(--color-main);
+  background: var(--color-main);
+  color: #fff;
+}
+
+.time-preview {
+  margin: 0;
+  color: var(--color-text-sub);
+  font-size: 13px;
+  line-height: 1.5;
+  word-break: keep-all;
+}
+
+@media (max-width: 480px) {
+  .time-hours {
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+  }
 }
 
 .admin-form input[type="file"] {
@@ -3655,28 +3634,6 @@ button.cart-match {
   font-size: 14px;
   line-height: 1.5;
   word-break: keep-all;
-}
-
-.proof-badge {
-  flex: 0 0 auto;
-  padding: 2px var(--space-1);
-  border-radius: var(--radius-pill);
-  background: var(--color-bg);
-  color: var(--color-text-sub);
-  font-size: 12px;
-  font-weight: 700;
-  line-height: 1.4;
-  white-space: nowrap;
-}
-
-.proof-badge.is-ok {
-  background: rgba(30, 58, 110, 0.12);
-  color: var(--color-main);
-}
-
-.proof-badge.is-no {
-  background: rgba(242, 140, 40, 0.12);
-  color: var(--color-point);
 }
 
 .proof-actions {

@@ -749,7 +749,7 @@ function 진행카드채우기(칸, 나, 장바구니, 팀들, 공모전들, 번
     const 공모전 = 공모전들.find(function (공고) {
       return 공고.id === 항목.id;
     });
-    // 마감 후에 참가한 공모전도 참여완료 버튼을 보여 주려고 목록에 남긴다.
+    // 마감 후에 참가한 공모전도 홈 카드에 남겨 상호평가로 이어 준다.
     if (공모전 && 아이디들.indexOf(항목.id) === -1) {
       아이디들.push(항목.id);
     }
@@ -779,10 +779,13 @@ function 진행카드채우기(칸, 나, 장바구니, 팀들, 공모전들, 번
     return;
   }
   const 사람들 = [];
+  if (나 && 사람들.indexOf(나) === -1) {
+    사람들.push(나);
+  }
   목록.forEach(function (공모전) {
     const 팀 = 팀맵[공모전.id];
     (팀 && 팀.members || []).forEach(function (아이디) {
-      if (아이디 && 아이디 !== 나 && 사람들.indexOf(아이디) === -1) {
+      if (아이디 && 사람들.indexOf(아이디) === -1) {
         사람들.push(아이디);
       }
     });
@@ -790,14 +793,60 @@ function 진행카드채우기(칸, 나, 장바구니, 팀들, 공모전들, 번
   const 프로필일 = 사람들.length && typeof getProfiles === "function"
     ? getProfiles(사람들)
     : Promise.resolve({});
-  return 프로필일.then(function (맵) {
+  const 평가일 = Promise.all(목록.map(function (공모전) {
+    return 상호평가상태(나, 공모전, 팀맵[공모전.id]);
+  }));
+  return Promise.all([프로필일, 평가일]).then(function (묶음) {
     if (번호 !== 진행번호) {
       return;
     }
     칸.textContent = "";
-    목록.forEach(function (공모전) {
-      칸.appendChild(진행칸(공모전, 팀맵[공모전.id], 나, 맵 || {}, 지금, !!참가맵[공모전.id]));
+    목록.forEach(function (공모전, 순번) {
+      칸.appendChild(진행칸(
+        공모전,
+        팀맵[공모전.id],
+        나,
+        묶음[0] || {},
+        지금,
+        !!참가맵[공모전.id],
+        묶음[1][순번]
+      ));
     });
+  });
+}
+
+// 마감된 공모전만 평가 대상이 있는지를 본다. 마감 전이면 부르지 않는다.
+function 상호평가상태(나, 공모전, 팀) {
+  if (!공모전마감표시(공모전)) {
+    return Promise.resolve(null);
+  }
+  const 다른팀원 = (팀 && 팀.members || []).filter(function (아이디) {
+    return 아이디 && 아이디 !== 나;
+  });
+  if (!다른팀원.length || !나 || !window.sb) {
+    return Promise.resolve({ 없음: true });
+  }
+  return window.sb.rpc("get_review_targets", {
+    p_user: 나,
+    p_contest: 공모전.id
+  }).then(function (결과) {
+    if (결과.error) {
+      return { 실패: true };
+    }
+    if (typeof 결과.data === "string") {
+      return { 없음: true };
+    }
+    const 목록 = typeof 평가목록정리 === "function" ? 평가목록정리(결과.data) : [];
+    if (!목록.length) {
+      return { 없음: true };
+    }
+    return {
+      남음: 목록.some(function (항목) {
+        return !항목.done;
+      })
+    };
+  }).catch(function () {
+    return { 실패: true };
   });
 }
 
@@ -805,7 +854,7 @@ function 공모전마감표시(공모전) {
   return 접수상태(공모전, new Date()) === "마감";
 }
 
-function 진행칸(공모전, 팀, 나, 프로필맵, 지금, 참가함) {
+function 진행칸(공모전, 팀, 나, 프로필맵, 지금, 참가함, 평가상태) {
   const 상자 = document.createElement("article");
   상자.className = "team-contest";
   const 머리 = document.createElement("div");
@@ -830,12 +879,7 @@ function 진행칸(공모전, 팀, 나, 프로필맵, 지금, 참가함) {
   상자.append(머리, 정보);
   if (팀 && (팀.members || []).length) {
     상자.appendChild(확정팀(팀, 공모전, 나, 프로필맵));
-  } else if (공모전마감표시(공모전)) {
-    const 없음 = document.createElement("p");
-    없음.className = "team-empty";
-    없음.textContent = "아직 확정된 팀원이 없어요";
-    상자.appendChild(없음);
-  } else {
+  } else if (!공모전마감표시(공모전)) {
     const 없음 = document.createElement("p");
     없음.className = "team-empty";
     없음.textContent = "아직 확정된 팀원이 없어요";
@@ -844,26 +888,28 @@ function 진행칸(공모전, 팀, 나, 프로필맵, 지금, 참가함) {
     링크.href = "matching.html?contest=" + encodeURIComponent(공모전.id || "");
     링크.textContent = "AI 매칭";
     상자.append(없음, 링크);
+  } else {
+    const 없음 = document.createElement("p");
+    없음.className = "team-empty";
+    없음.textContent = "아직 확정된 팀원이 없어요";
+    상자.appendChild(없음);
+  }
+  if (공모전마감표시(공모전)) {
+    상자.appendChild(상호평가칸(공모전, 평가상태));
   }
   return 상자;
 }
 
-// 홈 목록은 참가 중인 공모전만 온다. 마감 전이면 배지, 마감 후면 참여완료 버튼.
+// 오른쪽 위 표시만 한다. 마감 전은 참가중, 마감 후는 참여 완료.
 function 진행상태표시(공모전, 참가함, 팀확정) {
   const 상태 = typeof getJoinState === "function"
     ? getJoinState(공모전, 참가함, 팀확정)
     : "";
   if (상태 === "completed_ready") {
-    const 버튼 = document.createElement("button");
-    버튼.type = "button";
-    버튼.className = "team-complete";
-    버튼.textContent = "참여완료";
-    버튼.addEventListener("click", function () {
-      if (typeof openCompletion === "function") {
-        openCompletion(공모전.id);
-      }
-    });
-    return 버튼;
+    const 배지 = document.createElement("span");
+    배지.className = "team-done-badge";
+    배지.textContent = "참여 완료";
+    return 배지;
   }
   if (상태 === "joined") {
     const 배지 = document.createElement("span");
@@ -872,6 +918,39 @@ function 진행상태표시(공모전, 참가함, 팀확정) {
     return 배지;
   }
   return null;
+}
+
+// 마감 후에만 팀원 목록 아래에 붙인다.
+function 상호평가칸(공모전, 평가상태) {
+  const 묶음 = document.createElement("div");
+  묶음.className = "team-review-block";
+  if (!평가상태 || 평가상태.없음) {
+    const 글 = document.createElement("p");
+    글.className = "team-review-hint";
+    글.textContent = "팀이 확정되지 않아 상호평가가 없어요";
+    묶음.appendChild(글);
+    return 묶음;
+  }
+  const 버튼 = document.createElement("button");
+  버튼.type = "button";
+  버튼.className = "team-review";
+  if (평가상태.남음 || 평가상태.실패) {
+    버튼.textContent = "✍️ 상호평가 하기";
+    버튼.addEventListener("click", function () {
+      if (typeof openReview === "function") {
+        openReview(공모전.id);
+      }
+    });
+    const 안내 = document.createElement("p");
+    안내.className = "team-review-hint";
+    안내.textContent = "함께한 팀원에게 칭찬을 남겨 주세요";
+    묶음.append(버튼, 안내);
+    return 묶음;
+  }
+  버튼.textContent = "상호평가 완료 ✓";
+  버튼.disabled = true;
+  묶음.appendChild(버튼);
+  return 묶음;
 }
 
 function 확정팀(팀, 공모전, 나, 프로필맵) {
@@ -888,7 +967,7 @@ function 확정팀(팀, 공모전, 나, 프로필맵) {
     묶음.appendChild(완료);
   }
   const 목록 = document.createElement("ul");
-  목록.className = "team-members";
+  목록.className = "team-member-box";
   const 정렬 = (팀.members || []).slice().sort(function (가, 나란) {
     if (가 === 나) {
       return -1;
@@ -899,20 +978,46 @@ function 확정팀(팀, 공모전, 나, 프로필맵) {
     return 0;
   });
   정렬.forEach(function (아이디) {
-    const 항목 = document.createElement("li");
-    if (아이디 === 나) {
-      항목.textContent = "나";
-    } else {
-      const 링크 = document.createElement("a");
-      링크.href = "profile.html?id=" + encodeURIComponent(아이디);
-      const 프로필 = 프로필맵[아이디];
-      링크.textContent = (프로필 && 프로필.닉네임) || "학생";
-      항목.appendChild(링크);
-    }
-    목록.appendChild(항목);
+    목록.appendChild(팀원줄(아이디, 아이디 === 나, 프로필맵));
   });
   묶음.appendChild(목록);
   return 묶음;
+}
+
+function 팀원줄(아이디, 내칸, 프로필맵) {
+  const 프로필 = 프로필맵[아이디];
+  const 닉네임 = (프로필 && 프로필.닉네임) || (내칸 ? "나" : "학생");
+  const 줄 = document.createElement(내칸 ? "div" : "a");
+  줄.className = "team-member-row";
+  if (!내칸) {
+    줄.href = "profile.html?id=" + encodeURIComponent(아이디);
+  }
+  const 동그라미 = document.createElement("span");
+  동그라미.className = "team-member-avatar";
+  동그라미.textContent = 닉첫글(닉네임);
+  const 이름 = document.createElement("span");
+  이름.className = "team-member-name";
+  이름.textContent = 닉네임;
+  줄.append(동그라미, 이름);
+  if (내칸) {
+    const 배지 = document.createElement("span");
+    배지.className = "team-member-me";
+    배지.textContent = "나";
+    줄.appendChild(배지);
+  } else {
+    const 화살표 = document.createElement("span");
+    화살표.className = "team-member-go";
+    화살표.textContent = "›";
+    줄.appendChild(화살표);
+  }
+  const 항목 = document.createElement("li");
+  항목.appendChild(줄);
+  return 항목;
+}
+
+function 닉첫글(닉네임) {
+  const 글자 = Array.from(String(닉네임 || "").trim());
+  return 글자.length ? 글자[0] : "학";
 }
 
 function 팀최대(팀, 공모전) {

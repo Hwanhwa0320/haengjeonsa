@@ -166,8 +166,8 @@ function 메뉴준비() {
   if (같은이름추가) {
     같은이름추가.addEventListener("click", function () {
       document.getElementById("contest-duplicate").hidden = true;
-      const 시작값 = document.getElementById("contest-start").value;
-      const 마감값 = document.getElementById("contest-end").value;
+      const 시작값 = 시간입력값("contest-start");
+      const 마감값 = 시간입력값("contest-end");
       const 팀입력 = 팀인원입력값();
       if (!팀입력) {
         return;
@@ -187,11 +187,7 @@ function 메뉴전환(이름) {
   });
   document.getElementById("panel-contests").hidden = 이름 !== "contests";
   document.getElementById("panel-reports").hidden = 이름 !== "reports";
-  const 증명칸 = document.getElementById("panel-proofs");
   const 평가칸 = document.getElementById("panel-reviews");
-  if (증명칸) {
-    증명칸.hidden = 이름 !== "proofs";
-  }
   if (평가칸) {
     평가칸.hidden = 이름 !== "reviews";
   }
@@ -200,9 +196,6 @@ function 메뉴전환(이름) {
   }
   if (이름 === "reports" && typeof 신고관리새로고침 === "function") {
     신고관리새로고침();
-  }
-  if (이름 === "proofs" && typeof 증명목록새로고침 === "function") {
-    증명목록새로고침();
   }
   if (이름 === "reviews" && typeof 평가목록새로고침 === "function") {
     평가목록새로고침();
@@ -385,8 +378,8 @@ function 수정열기(공모전) {
 
 function 폼채우기(공모전) {
   document.getElementById("contest-name").value = 공모전.이름 || "";
-  document.getElementById("contest-start").value = 입력일시(공모전.시작);
-  document.getElementById("contest-end").value = 입력일시(공모전.마감);
+  시간넣기("contest-start", 공모전.시작);
+  시간넣기("contest-end", 공모전.마감);
   고른구분 = 공모전.구분 || "";
   document.querySelectorAll("[data-scope]").forEach(function (버튼) {
     버튼.setAttribute("aria-pressed", 버튼.dataset.scope === 고른구분 ? "true" : "false");
@@ -419,9 +412,210 @@ function 폼채우기(공모전) {
   document.getElementById("contest-contact").value = 공모전.문의처 || "";
 }
 
-function 입력일시(값) {
-  const 글 = String(값 || "");
-  return 글.length >= 16 ? 글.slice(0, 16) : "";
+// 날짜 칸과 시간 버튼을 한 묶음으로 만든다. 시작·마감이 같은 함수를 쓴다.
+function createTimePicker(뿌리) {
+  if (!뿌리) {
+    return;
+  }
+  뿌리.textContent = "";
+  const 상태 = { 날짜: "", 낮: "", 시: "", 분: "" };
+
+  const 날짜 = document.createElement("input");
+  날짜.type = "date";
+  날짜.id = 뿌리.id + "-date";
+  날짜.className = "time-date";
+  날짜.addEventListener("change", function () {
+    상태.날짜 = 날짜.value;
+    미리보기();
+    시간오류지우기(뿌리);
+  });
+
+  const 낮줄 = 시간줄("time-ampm", "오전 또는 오후");
+  ["오전", "오후"].forEach(function (글) {
+    낮줄.appendChild(시간버튼(글, function () {
+      상태.낮 = 글;
+      묶음표시(낮줄, 글);
+    }));
+  });
+
+  const 시줄 = 시간줄("time-hours", "시");
+  for (let 시 = 1; 시 <= 12; 시 += 1) {
+    const 글 = String(시);
+    시줄.appendChild(시간버튼(글, function () {
+      상태.시 = 글;
+      묶음표시(시줄, 글);
+    }));
+  }
+
+  const 분줄 = 시간줄("time-minutes", "분");
+  ["00", "30", "59"].forEach(function (글) {
+    분줄.appendChild(시간버튼(글, function () {
+      상태.분 = 글;
+      묶음표시(분줄, 글);
+    }));
+  });
+
+  const 미리 = document.createElement("p");
+  미리.className = "time-preview";
+
+  뿌리.append(날짜, 낮줄, 시줄, 분줄, 미리);
+
+  function 시간버튼(글, 누름) {
+    const 버튼 = document.createElement("button");
+    버튼.type = "button";
+    버튼.className = "time-choice";
+    버튼.textContent = 글;
+    버튼.setAttribute("aria-pressed", "false");
+    버튼.addEventListener("click", function () {
+      누름();
+      미리보기();
+      시간오류지우기(뿌리);
+    });
+    return 버튼;
+  }
+
+  function 묶음표시(줄, 글) {
+    줄.querySelectorAll(".time-choice").forEach(function (버튼) {
+      const 켜짐 = 버튼.dataset.minute ? 버튼.dataset.minute === 글 : 버튼.textContent === 글;
+      버튼.setAttribute("aria-pressed", 켜짐 ? "true" : "false");
+      버튼.classList.toggle("is-on", 켜짐);
+    });
+  }
+
+  function 미리보기() {
+    const 합친 = 뿌리.시간읽기();
+    if (!합친) {
+      미리.textContent = "선택한 시간: 아직 고르지 않았어요";
+      return;
+    }
+    const 날짜조각 = 상태.날짜.split("-");
+    const 날 = new Date(Number(날짜조각[0]), Number(날짜조각[1]) - 1, Number(날짜조각[2]));
+    const 요일 = ["일", "월", "화", "수", "목", "금", "토"][날.getDay()];
+    const 분 = String(상태.분).padStart(2, "0");
+    미리.textContent = "선택한 시간: " + Number(날짜조각[0]) + "년 "
+      + Number(날짜조각[1]) + "월 " + Number(날짜조각[2]) + "일 ("
+      + 요일 + ") " + 상태.낮 + " " + Number(상태.시) + ":" + 분;
+  }
+
+  function 기존분버튼(분) {
+    const 있던것 = 분줄.querySelector(".time-legacy");
+    if (있던것) {
+      있던것.remove();
+    }
+    if (분 === "00" || 분 === "30" || 분 === "59") {
+      return;
+    }
+    const 버튼 = 시간버튼(분 + " (기존 값)", function () {
+      상태.분 = 분;
+      묶음표시(분줄, 분);
+    });
+    버튼.classList.add("time-legacy");
+    버튼.dataset.minute = 분;
+    분줄.appendChild(버튼);
+  }
+
+  뿌리.시간읽기 = function () {
+    if (!상태.날짜 || !상태.낮 || !상태.시 || 상태.분 === "") {
+      return "";
+    }
+    const 시 = 이십사시(상태.낮 === "오후", Number(상태.시));
+    return 상태.날짜 + "T" + 두자리(시) + ":" + 두자리(Number(상태.분));
+  };
+
+  뿌리.시간넣기 = function (값) {
+    뿌리.시간비우기();
+    const 글 = String(값 || "");
+    const 짝 = 글.match(/^(\d{4}-\d{2}-\d{2})T(\d{2}):(\d{2})/);
+    if (!짝) {
+      return;
+    }
+    const 열두 = 열두시간(Number(짝[2]));
+    상태.날짜 = 짝[1];
+    상태.낮 = 열두.오후 ? "오후" : "오전";
+    상태.시 = String(열두.시);
+    상태.분 = 짝[3];
+    날짜.value = 상태.날짜;
+    기존분버튼(상태.분);
+    묶음표시(낮줄, 상태.낮);
+    묶음표시(시줄, 상태.시);
+    묶음표시(분줄, 상태.분);
+    미리보기();
+  };
+
+  뿌리.시간비우기 = function () {
+    상태.날짜 = "";
+    상태.낮 = "";
+    상태.시 = "";
+    상태.분 = "";
+    날짜.value = "";
+    const 있던것 = 분줄.querySelector(".time-legacy");
+    if (있던것) {
+      있던것.remove();
+    }
+    뿌리.querySelectorAll(".time-choice").forEach(function (버튼) {
+      버튼.setAttribute("aria-pressed", "false");
+      버튼.classList.remove("is-on");
+    });
+    미리보기();
+  };
+  미리보기();
+}
+
+function 열두시간(시24) {
+  const 오후 = 시24 >= 12;
+  let 시 = 시24 % 12;
+  if (시 === 0) {
+    시 = 12;
+  }
+  return { 오후: 오후, 시: 시 };
+}
+
+function 이십사시(오후, 시) {
+  if (!오후) {
+    return 시 === 12 ? 0 : 시;
+  }
+  return 시 === 12 ? 12 : 시 + 12;
+}
+
+function 두자리(숫자) {
+  return String(숫자).padStart(2, "0");
+}
+
+function 시간줄(클래스, 이름) {
+  const 줄 = document.createElement("div");
+  줄.className = 클래스;
+  줄.setAttribute("role", "group");
+  줄.setAttribute("aria-label", 이름);
+  return 줄;
+}
+
+function 시간입력값(아이디) {
+  const 칸 = document.getElementById(아이디);
+  if (!칸 || typeof 칸.시간읽기 !== "function") {
+    return "";
+  }
+  return 칸.시간읽기();
+}
+
+function 시간넣기(아이디, 값) {
+  const 칸 = document.getElementById(아이디);
+  if (칸 && typeof 칸.시간넣기 === "function") {
+    칸.시간넣기(값);
+  }
+}
+
+function 시간비우기(아이디) {
+  const 칸 = document.getElementById(아이디);
+  if (칸 && typeof 칸.시간비우기 === "function") {
+    칸.시간비우기();
+  }
+}
+
+function 시간오류지우기(뿌리) {
+  const 칸 = 뿌리.closest(".field");
+  if (칸) {
+    칸오류지움(칸);
+  }
 }
 
 function 삭제창열기(공모전) {
@@ -524,6 +718,8 @@ function 폼준비() {
   });
 
   키워드칩그리기();
+  createTimePicker(document.getElementById("contest-start"));
+  createTimePicker(document.getElementById("contest-end"));
 }
 
 function 폼비우기() {
@@ -541,6 +737,8 @@ function 폼비우기() {
   포스터미리보기("");
   키워드칩그리기();
   document.querySelectorAll("#contest-form .field").forEach(칸오류지움);
+  시간비우기("contest-start");
+  시간비우기("contest-end");
   const 같은이름 = document.getElementById("contest-duplicate");
   const 저장안내 = document.getElementById("contest-save-message");
   if (같은이름) {
@@ -735,16 +933,16 @@ function 저장검사() {
   }
 
   const 이름 = 값("contest-name");
-  const 시작값 = document.getElementById("contest-start").value;
-  const 마감값 = document.getElementById("contest-end").value;
+  const 시작값 = 시간입력값("contest-start");
+  const 마감값 = 시간입력값("contest-end");
   if (!이름) {
     문제("field-name", "공모전 이름을 입력해 주세요.");
   }
   if (!시작값) {
-    문제("field-start", "접수 시작 일시를 입력해 주세요.");
+    문제("field-start", "시간을 모두 골라 주세요.");
   }
   if (!마감값) {
-    문제("field-end", "접수 마감 일시를 입력해 주세요.");
+    문제("field-end", "시간을 모두 골라 주세요.");
   }
   if (시작값 && 마감값 && new Date(마감값) < new Date(시작값)) {
     문제("field-end", "마감 일시는 시작 일시보다 빠를 수 없어요.");
