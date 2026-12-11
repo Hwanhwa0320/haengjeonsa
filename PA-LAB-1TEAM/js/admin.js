@@ -624,11 +624,19 @@ function 포스터고르기() {
   const 번호 = ++작업번호;
   줄이는중 = true;
   포스터주소 = "";
-  이미지줄이기(파일, function (주소) {
+  이미지줄이기(파일, function (주소, 너무큼) {
     if (번호 !== 작업번호) {
       return;
     }
     줄이는중 = false;
+    if (너무큼) {
+      파일칸.value = "";
+      포스터주소 = "";
+      포스터미리보기("");
+      칸오류(document.getElementById("field-poster"), "사진 용량이 너무 커요. 더 작은 사진을 골라 주세요.");
+      저장예약 = false;
+      return;
+    }
     포스터주소 = 주소 || "";
     if (!포스터주소) {
       칸오류(document.getElementById("field-poster"), "이미지를 읽지 못했어요. 다른 파일을 선택해 주세요.");
@@ -670,11 +678,11 @@ function 포스터미리보기(주소) {
   빼기.hidden = false;
 }
 
-// 가로가 800px을 넘으면 비율을 유지한 채 줄이고, JPEG로 저장 공간을 아낀다.
+// 가로 800px, JPEG로 줄인다. 저장되는 글자 크기가 700KB를 넘으면 품질만 한 번 더 낮춘다.
 function 이미지줄이기(파일, 완료) {
   const 읽기 = new FileReader();
   읽기.onerror = function () {
-    완료("");
+    완료("", false);
   };
   읽기.onload = function () {
     const 그림 = new Image();
@@ -683,25 +691,31 @@ function 이미지줄이기(파일, 완료) {
       const 비율 = 그림.width > 최대가로 ? 최대가로 / 그림.width : 1;
       const 가로 = Math.max(1, Math.round(그림.width * 비율));
       const 세로 = Math.max(1, Math.round(그림.height * 비율));
+      const 한도 = 700 * 1024;
       try {
         const 캔버스 = document.createElement("canvas");
         캔버스.width = 가로;
         캔버스.height = 세로;
-        캔버스.getContext("2d").drawImage(그림, 0, 0, 가로, 세로);
-        let 품질 = 0.82;
-        let 결과 = 캔버스.toDataURL("image/jpeg", 품질);
-        // 너무 크면 화질을 한 단계씩 낮춰 브라우저 저장 공간에 맞춘다.
-        while (결과.length > 500000 && 품질 > 0.5) {
-          품질 = Math.round((품질 - 0.1) * 100) / 100;
-          결과 = 캔버스.toDataURL("image/jpeg", 품질);
+        const 붓 = 캔버스.getContext("2d");
+        // 투명한 PNG를 JPEG로 바꾸면 빈 곳이 검게 보이므로 먼저 하얗게 칠한다.
+        붓.fillStyle = "#ffffff";
+        붓.fillRect(0, 0, 가로, 세로);
+        붓.drawImage(그림, 0, 0, 가로, 세로);
+        let 결과 = 캔버스.toDataURL("image/jpeg", 0.8);
+        if (결과.length > 한도) {
+          결과 = 캔버스.toDataURL("image/jpeg", 0.6);
         }
-        완료(결과);
+        if (결과.length > 한도) {
+          완료("", true);
+          return;
+        }
+        완료(결과, false);
       } catch (오류) {
-        완료("");
+        완료("", false);
       }
     };
     그림.onerror = function () {
-      완료("");
+      완료("", false);
     };
     그림.src = 읽기.result;
   };
@@ -768,6 +782,18 @@ function 저장검사() {
     return;
   }
   공모전저장(이름, 시작값, 마감값, 팀입력);
+}
+
+// 저장 규칙(23514)에 걸린 경우만 사진 용량 안내로 바꾼다.
+function 용량규칙오류(오류) {
+  if (!오류) {
+    return false;
+  }
+  if (String(오류.code || "") === "23514") {
+    return true;
+  }
+  const 글 = String(오류.message || "") + String(오류.details || "");
+  return 글.indexOf("23514") !== -1;
 }
 
 function 팀인원입력값() {
@@ -839,9 +865,11 @@ function 공모전저장(이름, 시작값, 마감값, 팀입력) {
       return;
     }
     if (상태) {
-      상태.textContent = typeof 공모전저장실패문구 === "string"
-        ? 공모전저장실패문구
-        : "저장하지 못했어요. 다시 시도해 주세요.";
+      상태.textContent = 용량규칙오류(오류)
+        ? "사진 용량이 너무 커서 저장하지 못했어요."
+        : (typeof 공모전저장실패문구 === "string"
+          ? 공모전저장실패문구
+          : "저장하지 못했어요. 다시 시도해 주세요.");
       상태.hidden = false;
     }
   }).then(function () {
