@@ -1828,6 +1828,352 @@ a.contest-card,
   height: 24px;
 }
 
+/* 장바구니 바로 왼쪽 도움말. 휴대폰에서는 아이콘만 보인다. */
+.help-icon {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  padding: 0;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text);
+  cursor: pointer;
+}
+
+.help-icon svg {
+  width: 24px;
+  height: 24px;
+}
+
+.help-tip {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 50%;
+  z-index: 3;
+  padding: 4px 8px;
+  border-radius: 6px;
+  background: var(--color-text);
+  color: #fff;
+  font-size: 12px;
+  font-weight: 600;
+  line-height: 1.4;
+  white-space: nowrap;
+  transform: translateX(-50%);
+  opacity: 0;
+  pointer-events: none;
+}
+
+.help-icon:hover .help-tip,
+.help-icon:focus-visible .help-tip {
+  opacity: 1;
+}
+
+@media (max-width: 768px) {
+  .help-tip {
+    display: none;
+  }
+}
+
+.help-modal,
+.help-privacy {
+  position: fixed;
+  inset: 0;
+  z-index: 40;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: var(--space-2);
+  background: rgba(0, 0, 0, 0.4);
+}
+
+.help-privacy {
+  z-index: 41;
+}
+
+.help-card,
+.help-privacy-card {
+  display: flex;
+  flex-direction: column;
+  width: min(480px, 100%);
+  max-height: calc(100dvh - 32px);
+  overflow: hidden;
+  border-radius: var(--radius-card);
+  background: var(--color-card);
+  box-shadow: var(--shadow-card);
+}
+
+.help-head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-1);
+  padding: var(--space-2) var(--space-2) 0;
+}
+
+.help-head h2 {
+  margin: 0;
+  min-width: 0;
+  font-size: 18px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.help-close {
+  display: grid;
+  flex: 0 0 40px;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border: 0;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--color-text-sub);
+  font-size: 24px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.help-tabs {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: var(--space-1);
+  padding: var(--space-2);
+}
+
+.help-tab {
+  min-width: 0;
+  min-height: 40px;
+  padding: 8px;
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.help-tab.is-on {
+  border-color: var(--color-main);
+  background: var(--color-main);
+  color: #fff;
+}
+
+.help-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  overflow: auto;
+  padding: 0 var(--space-2) var(--space-2);
+}
+
+.help-steps {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.help-steps li {
+  position: relative;
+  display: grid;
+  grid-template-columns: 32px minmax(0, 1fr);
+  gap: var(--space-1);
+  padding-bottom: var(--space-2);
+}
+
+.help-steps li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  top: 26px;
+  bottom: 0;
+  left: 15px;
+  width: 1px;
+  background: var(--color-line);
+}
+
+.help-step-no {
+  position: relative;
+  z-index: 1;
+  color: var(--color-main);
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.2;
+  background: var(--color-card);
+}
+
+.help-step-title {
+  margin: 0;
+  font-size: 16px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.help-step-text {
+  margin: 4px 0 0;
+  color: var(--color-text-sub);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.help-search {
+  width: 100%;
+  margin-bottom: var(--space-2);
+}
+
+.help-group {
+  margin: var(--space-2) 0 var(--space-1);
+  color: var(--color-text-sub);
+  font-size: 13px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.help-group:first-child {
+  margin-top: 0;
+}
+
+.help-item {
+  border-top: 1px solid var(--color-line);
+}
+
+.help-q {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-1);
+  width: 100%;
+  min-height: 48px;
+  padding: 12px 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-align: left;
+  cursor: pointer;
+}
+
+.help-q-text {
+  flex: 1 1 auto;
+  min-width: 0;
+}
+
+.help-chevron {
+  flex: 0 0 auto;
+  color: var(--color-text-sub);
+  font-size: 16px;
+  line-height: 1.45;
+}
+
+.help-q[aria-expanded="true"] .help-chevron {
+  transform: rotate(180deg);
+}
+
+.help-a {
+  padding: 0 0 var(--space-2);
+}
+
+.help-a p {
+  margin: 0;
+  color: var(--color-text-sub);
+  font-size: 14px;
+  line-height: 1.55;
+}
+
+.help-action {
+  display: inline-block;
+  margin-top: var(--space-1);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: var(--color-main);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  line-height: 1.45;
+  text-decoration: underline;
+  cursor: pointer;
+}
+
+.help-action.is-off {
+  color: var(--color-text-faint);
+  font-weight: 400;
+  text-decoration: none;
+  cursor: default;
+}
+
+.help-empty {
+  margin: var(--space-2) 0;
+  color: var(--color-text-sub);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.help-foot {
+  flex: 0 0 auto;
+  padding: var(--space-2);
+  border-top: 1px solid var(--color-line);
+}
+
+.help-feedback {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 100%;
+  min-height: 48px;
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-point);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-point);
+  font: inherit;
+  font-size: 16px;
+  font-weight: 700;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.help-feedback.is-off,
+.help-feedback:disabled {
+  border-color: var(--color-line);
+  background: var(--color-bg);
+  color: var(--color-text-faint);
+  cursor: default;
+}
+
+.help-privacy-card {
+  width: min(560px, 100%);
+  padding-bottom: var(--space-2);
+}
+
+.help-privacy-card .privacy-body {
+  margin: var(--space-2) var(--space-2) 0;
+}
+
+.help-privacy-card .help-privacy-close {
+  width: calc(100% - 32px);
+  margin: var(--space-2) var(--space-2) 0;
+}
+
+@media (max-width: 480px) {
+  .help-modal,
+  .help-privacy {
+    padding: 8px;
+  }
+
+  .help-card,
+  .help-privacy-card {
+    width: 100%;
+    height: calc(100dvh - 16px);
+    max-height: calc(100dvh - 16px);
+  }
+}
+
 .cart-count {
   position: absolute;
   top: 0;
