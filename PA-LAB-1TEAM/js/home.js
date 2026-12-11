@@ -943,7 +943,7 @@ function 상호평가칸(공모전, 평가상태) {
     });
     const 안내 = document.createElement("p");
     안내.className = "team-review-hint";
-    안내.textContent = "함께한 팀원에게 칭찬을 남겨 주세요";
+    안내.textContent = "함께한 팀원을 평가해 주세요";
     묶음.append(버튼, 안내);
     return 묶음;
   }

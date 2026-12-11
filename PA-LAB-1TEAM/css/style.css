@@ -170,7 +170,7 @@
   width: min(360px, 100%);
   max-height: calc(100vh - 32px);
   max-height: calc(100dvh - 32px);
-  overflow: hidden;
+  overflow: auto;
   padding: var(--space-3);
   border-radius: var(--radius-card);
   background: var(--color-card);
@@ -181,11 +181,138 @@
   width: min(520px, 100%);
 }
 
+.review-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  gap: var(--space-1);
+  min-width: 0;
+}
+
 .review-card h2 {
   margin: 0;
   font-size: 18px;
   font-weight: 700;
   line-height: 1.4;
+}
+
+.review-progress {
+  margin: 0;
+  color: var(--color-text-sub);
+  font-size: 13px;
+  line-height: 1.4;
+  white-space: nowrap;
+}
+
+.review-tabs {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.review-tab {
+  display: flex;
+  align-items: center;
+  gap: 4px;
+  min-width: 0;
+  min-height: 40px;
+  padding: 4px var(--space-1);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 13px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.review-tab.is-done {
+  border-color: var(--color-point);
+}
+
+.review-tab.is-on {
+  border-color: var(--color-main);
+  background: var(--color-main);
+  color: #fff;
+}
+
+.review-tab.is-on.is-done {
+  border-color: var(--color-point);
+}
+
+.review-tab-avatar {
+  display: inline-flex;
+  flex: 0 0 24px;
+  align-items: center;
+  justify-content: center;
+  width: 24px;
+  height: 24px;
+  border-radius: 50%;
+  background: rgba(30, 58, 110, 0.12);
+  color: var(--color-main);
+  font-size: 12px;
+}
+
+.review-tab.is-on .review-tab-avatar {
+  background: rgba(255, 255, 255, 0.24);
+  color: #fff;
+}
+
+.review-tab-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.review-tab-check {
+  flex: 0 0 auto;
+  color: var(--color-point);
+  font-size: 13px;
+}
+
+.review-tab.is-on .review-tab-check {
+  color: #fff;
+}
+
+.review-ask {
+  margin: var(--space-2) 0 0;
+  font-size: 20px;
+  font-weight: 700;
+  line-height: 1.4;
+}
+
+.review-ask-row {
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: var(--space-1);
+  margin-top: var(--space-1);
+}
+
+.review-ask-hint {
+  margin: 0;
+  color: var(--color-text-sub);
+  font-size: 13px;
+  line-height: 1.4;
+}
+
+.review-next {
+  align-self: flex-end;
+  min-height: 40px;
+  margin-top: var(--space-2);
+  padding: 0 var(--space-2);
+  border: 1px solid var(--color-main);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-main);
+  font: inherit;
+  font-size: 14px;
+  font-weight: 700;
+  cursor: pointer;
 }
 
 .review-guide,
@@ -202,6 +329,9 @@
 }
 
 .review-person {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
   padding: var(--space-2) 0;
   border-top: 1px solid var(--color-line);
 }
@@ -219,10 +349,11 @@
 }
 
 .review-count {
-  margin: var(--space-1) 0;
+  margin: 0;
   color: var(--color-text-sub);
   font-size: 13px;
   line-height: 1.4;
+  white-space: nowrap;
 }
 
 .review-person .pill-list {
@@ -249,8 +380,8 @@
   margin: var(--space-2) 0 0;
   padding: var(--space-1) var(--space-2);
   border-radius: var(--radius-control);
-  background: rgba(242, 140, 40, 0.12);
-  color: var(--color-point);
+  background: rgba(198, 40, 40, 0.1);
+  color: #c62828;
   font-size: 14px;
   line-height: 1.5;
 }
