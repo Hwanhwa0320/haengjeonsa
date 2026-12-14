@@ -202,9 +202,44 @@ textarea:focus {
   font-weight: 600;
 }
 
-/* 휴대폰에서는 닉네임을 숨기고 로고와 로그아웃만 남긴다 */
+/* 휴대폰에서는 상단 닉네임만 숨긴다. 로고는 왼쪽, 도움말·장바구니·로그아웃은 오른쪽에 둔다. */
 @media (max-width: 360px) {
   .topbar-name {
     display: none;
+  }
+
+  .topbar-inner {
+    gap: var(--space-1);
+    min-width: 0;
+  }
+
+  .top-logo-link {
+    flex: 1 1 auto;
+    overflow: hidden;
+    min-width: 0;
+  }
+
+  .top-logo,
+  .home-logo {
+    max-width: 100%;
+    height: 32px;
+  }
+
+  .topbar-user {
+    flex: 0 0 auto;
+    gap: var(--space-1);
+  }
+
+  .topbar .help-icon {
+    position: static;
+    margin: 0;
+    transform: none;
+  }
+
+  .topbar-logout {
+    flex: 0 0 auto;
+    padding-right: var(--space-1);
+    padding-left: var(--space-1);
+    white-space: nowrap;
   }
 }
