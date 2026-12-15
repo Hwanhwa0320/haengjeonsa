@@ -9,7 +9,7 @@ let 장바구니오류 = false;
 let 내장바구니아이디 = "";
 
 document.addEventListener("DOMContentLoaded", function () {
-  if (!document.querySelector(".topbar")) {
+  if (!document.querySelector(".topbar, #cart-view")) {
     return;
   }
   const 학생 = 로그인한학생가져오기();
@@ -18,12 +18,19 @@ document.addEventListener("DOMContentLoaded", function () {
     return;
   }
 
-  아이콘넣기();
+  if (!document.getElementById("cart-view")) {
+    아이콘넣기();
+  }
   패널준비();
   장바구니불러오기();
+  window.addEventListener("social:viewchange", function (이벤트) {
+    if (이벤트.detail.view !== "cart") 패널닫기();
+  });
 });
 
 function 장바구니불러오기() {
+  장바구니준비됨 = false;
+  화면갱신();
   if (typeof getMyCart !== "function") {
     장바구니오류 = true;
     장바구니준비됨 = true;
@@ -195,12 +202,13 @@ function 아이콘선(모양, 모서리) {
 }
 
 function 패널준비() {
+  const 페이지 = document.getElementById("cart-view");
   const 배경 = document.createElement("div");
   배경.className = "cart-backdrop";
   배경.addEventListener("click", 패널닫기);
 
   const 패널 = document.createElement("aside");
-  패널.className = "cart-panel";
+  패널.className = 페이지 ? "cart-inline" : "cart-panel";
   패널.setAttribute("aria-label", "내 장바구니");
 
   const 머리 = document.createElement("div");
@@ -261,11 +269,25 @@ function 패널준비() {
   const 목록 = document.createElement("div");
   목록.className = "cart-list";
 
-  패널.append(머리, 확인, 취소확인, 목록);
-  document.body.append(배경, 패널, 담은학생패널());
+  if (!페이지) 패널.appendChild(머리);
+  패널.append(확인, 취소확인, 목록);
+  if (페이지) {
+    페이지.appendChild(패널);
+  } else {
+    document.body.append(배경, 패널);
+  }
+  document.body.appendChild(담은학생패널());
 }
 
 function 패널열기() {
+  if (document.getElementById("cart-view")) {
+    if (typeof window.socialNavigate === "function") {
+      window.socialNavigate("cart");
+    } else {
+      window.location.hash = "#cart";
+    }
+    return;
+  }
   if (typeof 대화창닫기 === "function") {
     대화창닫기();
   }
@@ -287,6 +309,7 @@ function 패널닫기() {
   document.body.classList.remove("cart-open");
   담은학생닫기();
   참가취소닫기();
+  빼기확인닫기();
 }
 
 function 패널목록그리기() {
@@ -301,7 +324,14 @@ function 패널목록그리기() {
     return;
   }
   if (장바구니오류) {
-    목록칸.appendChild(장바구니안내(장바구니연결글()));
+    const 안내 = 장바구니안내(장바구니연결글());
+    const 다시시도 = document.createElement("button");
+    다시시도.type = "button";
+    다시시도.className = "ghost-button";
+    다시시도.textContent = "다시 시도";
+    다시시도.addEventListener("click", 장바구니불러오기);
+    안내.appendChild(다시시도);
+    목록칸.appendChild(안내);
     return;
   }
 
@@ -333,7 +363,7 @@ function 빈장바구니() {
   안내.textContent = "아직 담은 공고가 없어요";
   const 버튼 = document.createElement("a");
   버튼.className = "ghost-button";
-  버튼.href = "home.html";
+  버튼.href = document.getElementById("cart-view") ? "#search" : "home.html#search";
   버튼.textContent = "공고 보러 가기";
   상자.append(안내, 버튼);
   return 상자;
@@ -457,6 +487,7 @@ function 참가취소묻기(아이디) {
   const 창 = document.getElementById("cart-cancel-ask");
   if (창) {
     창.hidden = false;
+    창.querySelector("button").focus();
   }
 }
 
@@ -484,6 +515,7 @@ function 빼기누르기(아이디, 버튼) {
     const 창 = document.getElementById("cart-remove-ask");
     if (창) {
       창.hidden = false;
+      창.querySelector("button").focus();
     }
     return;
   }
@@ -521,6 +553,7 @@ function 참가바꾸기(아이디, 참가, 버튼) {
       }
     });
     화면갱신();
+    장바구니변경알림();
     if (참가) {
       알림("참가했어요. 홈의 진행 중인 공모전에서 볼 수 있어요.");
     }
@@ -595,6 +628,7 @@ function 담거나빼기(아이디, 버튼, 담으면이동) {
       담긴아이디.unshift({ id: 아이디, joined: false });
     }
     화면갱신();
+    장바구니변경알림();
     if (있었음 && typeof 진행공모전그리기 === "function") {
       진행공모전그리기();
     }
@@ -619,6 +653,7 @@ function 카드담기글갱신() {
   document.querySelectorAll(".contest-save").forEach(function (버튼) {
     const 있음 = 담겼는지(버튼.dataset.id);
     버튼.textContent = 있음 ? "담았어요" : "담기";
+    버튼.setAttribute("aria-pressed", String(있음));
     버튼.disabled = !장바구니준비됨 || 장바구니오류;
   });
 }
@@ -641,13 +676,15 @@ function 공모전마감담기(아이디) {
 }
 
 function 개수표시() {
-  const 숫자 = document.querySelector(".cart-count");
-  if (!숫자) {
-    return;
-  }
   const 수 = 장바구니준비됨 && !장바구니오류 ? 정렬된목록().length : 0;
-  숫자.hidden = 수 === 0;
-  숫자.textContent = String(수);
+  document.querySelectorAll(".cart-count, [data-cart-count]").forEach(function (숫자) {
+    숫자.hidden = 수 === 0;
+    숫자.textContent = String(수);
+  });
+}
+
+function 장바구니변경알림() {
+  window.dispatchEvent(new CustomEvent("social:datachange", { detail: { source: "cart" } }));
 }
 
 function 알림(문구) {

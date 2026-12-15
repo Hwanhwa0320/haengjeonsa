@@ -17,6 +17,9 @@ let 보내는중 = false;
 let 방구독끄기 = function () {};
 let 목록구독끄기 = function () {};
 let 목록번호 = 0;
+let 대화목록 = [];
+let 대화검색칸 = null;
+let 대화열기번호 = 0;
 let 고른매칭공모전 = "";
 let 매칭요청들 = [];
 let 매칭누름중 = false;
@@ -42,6 +45,7 @@ document.addEventListener("DOMContentLoaded", function () {
     });
   }
   대화창준비();
+  대화검색준비();
   매칭창준비();
   학생고르기준비();
   초대창준비();
@@ -49,8 +53,11 @@ document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("new-chat").addEventListener("click", 학생고르기열기);
   목록구독끄기 = subscribeMyRooms(내아이디, function (페이로드) {
     채팅목록그리기();
-    if (매칭안내인가(페이로드) && typeof 진행공모전그리기 === "function") {
-      진행공모전그리기();
+    if (매칭안내인가(페이로드)) {
+      if (typeof 진행공모전그리기 === "function") {
+        진행공모전그리기();
+      }
+      팀변경알리기();
     }
   });
   if (typeof 진행공모전그리기 === "function") {
@@ -58,12 +65,24 @@ document.addEventListener("DOMContentLoaded", function () {
   }
   프로필먼저받기().then(function () {
     채팅목록그리기();
-    주소로대화열기(내아이디);
   }).catch(function () {
     채팅목록그리기();
-    주소로대화열기(내아이디);
   });
+  주소로대화열기(내아이디);
   window.addEventListener("pagehide", 구독모두끄기);
+  window.addEventListener("social:viewchange", function (이벤트) {
+    if (이벤트.detail && 이벤트.detail.view === "messages") {
+      채팅목록그리기();
+    } else if (document.getElementById("message-detail")) {
+      대화창닫기();
+    }
+  });
+  document.addEventListener("visibilitychange", function () {
+    if (document.visibilityState === "visible") {
+      대화읽음저장(열린방아이디, 내아이디);
+      채팅목록그리기();
+    }
+  });
 
   // 정지가 바뀌면 목록과 열린 대화의 보내기 가능 여부만 다시 맞춘다.
   window.addEventListener("storage", function (이벤트) {
@@ -148,6 +167,47 @@ function 구독모두끄기() {
   목록구독끄기 = function () {};
 }
 
+function 팀변경알리기() {
+  window.dispatchEvent(new CustomEvent("social:datachange", { detail: { source: "team" } }));
+}
+
+function 대화검색준비() {
+  const 목록 = document.getElementById("chat-preview");
+  if (!document.getElementById("messages-panel") || !목록) {
+    return;
+  }
+  대화검색칸 = document.createElement("input");
+  대화검색칸.type = "search";
+  대화검색칸.className = "chat-search";
+  대화검색칸.placeholder = "대화 검색";
+  대화검색칸.setAttribute("aria-label", "이름 또는 메시지로 대화 검색");
+  대화검색칸.disabled = true;
+  대화검색칸.addEventListener("input", 대화목록표시);
+  목록.before(대화검색칸);
+}
+
+function 대화목록표시() {
+  const 칸 = document.getElementById("chat-preview");
+  const 검색어 = 대화검색칸 ? 대화검색칸.value.trim().toLocaleLowerCase("ko-KR") : "";
+  const 보일목록 = 대화목록.filter(function (방) {
+    return [방.otherName, 방.lastMessage && 방.lastMessage.body].some(function (내용) {
+      return String(내용 || "").toLocaleLowerCase("ko-KR").includes(검색어);
+    });
+  });
+  칸.textContent = "";
+  if (!보일목록.length) {
+    const 없음 = document.createElement("p");
+    없음.className = "chat-empty";
+    없음.textContent = 검색어 ? "검색 결과가 없어요" : "아직 대화가 없어요";
+    칸.appendChild(없음);
+    return;
+  }
+  const 지금 = new Date();
+  보일목록.forEach(function (방) {
+    칸.appendChild(채팅줄(방, 지금));
+  });
+}
+
 function 채팅목록그리기() {
   const 칸 = document.getElementById("chat-preview");
   const 학생 = 로그인한학생가져오기();
@@ -164,21 +224,20 @@ function 채팅목록그리기() {
     if (번호 !== 목록번호 || !칸) {
       return;
     }
-    칸.textContent = "";
-    const 보일목록 = (목록 || []).filter(function (방) {
+    대화목록 = (목록 || []).filter(function (방) {
       return !정지된상대인가(방.otherId);
     });
-    if (보일목록.length === 0) {
-      const 없음 = document.createElement("p");
-      없음.className = "chat-empty";
-      없음.textContent = "아직 대화가 없어요";
-      칸.appendChild(없음);
-      return;
-    }
-    const 지금 = new Date();
-    보일목록.forEach(function (방) {
-      칸.appendChild(채팅줄(방, 지금));
+    const 안읽음 = 대화목록.reduce(function (합계, 방) {
+      return 합계 + (방.unread || 0);
+    }, 0);
+    document.querySelectorAll("[data-message-count]").forEach(function (배지) {
+      배지.hidden = 안읽음 === 0;
+      배지.textContent = String(안읽음);
     });
+    if (대화검색칸) {
+      대화검색칸.disabled = false;
+    }
+    대화목록표시();
   }).catch(function () {
     if (번호 !== 목록번호) {
       return;
@@ -188,6 +247,9 @@ function 채팅목록그리기() {
 }
 
 function 연결실패표시(칸) {
+  if (!칸) {
+    return;
+  }
   칸.textContent = "";
   const 글 = document.createElement("p");
   글.className = "chat-empty";
@@ -200,6 +262,11 @@ function 채팅줄(방, 지금) {
   const 버튼 = document.createElement("button");
   버튼.type = "button";
   버튼.className = "chat-row";
+  버튼.dataset.roomId = 방.id;
+  if (방.id === 열린방아이디) {
+    버튼.classList.add("is-active");
+    버튼.setAttribute("aria-current", "true");
+  }
 
   const 아이콘 = document.createElement("span");
   아이콘.className = "chat-avatar";
@@ -331,9 +398,15 @@ function 대화창준비() {
   const 닫기 = document.createElement("button");
   닫기.type = "button";
   닫기.className = "chat-close";
-  닫기.setAttribute("aria-label", "대화 닫기");
-  닫기.textContent = "×";
-  닫기.addEventListener("click", 대화창닫기);
+  닫기.setAttribute("aria-label", document.getElementById("message-detail") ? "대화 목록으로 돌아가기" : "대화 닫기");
+  닫기.textContent = document.getElementById("message-detail") ? "‹" : "×";
+  닫기.addEventListener("click", function () {
+    const 선택한대화 = document.querySelector("#messages-panel .chat-row.is-active");
+    대화창닫기();
+    if (document.getElementById("message-detail")) {
+      (선택한대화 || document.getElementById("new-chat")).focus();
+    }
+  });
   도구.append(초대, 더보기, 메뉴, 닫기);
   머리.append(글, 도구);
 
@@ -418,13 +491,14 @@ function 대화창준비() {
   질문버튼.append(질문취소, 질문확인);
   질문.append(질문글, 질문버튼);
   창.append(머리, 매칭바, 안내, 기록, 질문, 입력줄);
-  document.body.appendChild(창);
+  const 상세 = document.getElementById("message-detail");
+  (상세 || document.body).appendChild(창);
 }
 
 // home.html?chat=u03 처럼 공개아이디가 있으면 그 학생과의 대화창을 연다.
 function 주소로대화열기(내아이디) {
   const 주소 = new URLSearchParams(window.location.search);
-  const 공개아이디 = 주소.get("chat");
+  const 공개아이디 = 주소.get("chat") || 주소.get("dm");
   const 공모전 = 주소.get("contest") || "";
   if (!공개아이디) {
     return;
@@ -432,6 +506,9 @@ function 주소로대화열기(내아이디) {
   const 상대 = 상대학생(공개아이디);
   if (!상대 || 상대.공개아이디 === 내아이디) {
     return;
+  }
+  if (typeof window.socialNavigate === "function") {
+    window.socialNavigate("messages");
   }
   if (정지된상대인가(상대.공개아이디)) {
     있던방만열기(내아이디, 상대.공개아이디, 공모전);
@@ -442,7 +519,11 @@ function 주소로대화열기(내아이디) {
 
 // 정지된 학생과는 새 방을 만들지 않고, 이미 있는 방만 제한된 상태로 연다.
 function 있던방만열기(내아이디, 상대아이디, 공모전) {
+  const 번호 = ++대화열기번호;
   listMyRooms(내아이디).then(function (목록) {
+    if (번호 !== 대화열기번호) {
+      return;
+    }
     const 있던방 = (목록 || []).find(function (방) {
       return 방.otherId === 상대아이디;
     });
@@ -451,7 +532,9 @@ function 있던방만열기(내아이디, 상대아이디, 공모전) {
     }
     대화창열기(있던방.id, 상대아이디, "이용이 제한된 학생", 있던방.type, 공모전);
   }).catch(function () {
-    연결실패표시(document.getElementById("chat-preview"));
+    if (번호 === 대화열기번호) {
+      연결실패표시(document.getElementById("chat-preview"));
+    }
   });
 }
 
@@ -459,10 +542,15 @@ function 새대화열기(내아이디, 상대아이디, 공모전) {
   if (정지된상대인가(상대아이디)) {
     return;
   }
+  const 번호 = ++대화열기번호;
   getOrCreateDmRoom(내아이디, 상대아이디).then(function (방) {
-    대화창열기(방.id, 상대아이디, 상대닉네임(상대아이디), 방.type, 공모전);
+    if (번호 === 대화열기번호) {
+      대화창열기(방.id, 상대아이디, 상대닉네임(상대아이디), 방.type, 공모전);
+    }
   }).catch(function () {
-    연결실패표시(document.getElementById("chat-preview"));
+    if (번호 === 대화열기번호) {
+      연결실패표시(document.getElementById("chat-preview"));
+    }
   });
 }
 
@@ -472,8 +560,12 @@ function 대화창열기(방아이디, 상대아이디, 표시이름, 종류, �
   if (!학생 || !내아이디 || !방아이디) {
     return;
   }
+  대화열기번호 += 1;
   if (typeof 패널닫기 === "function") {
     패널닫기();
+  }
+  if (document.getElementById("message-detail") && typeof window.socialNavigate === "function") {
+    window.socialNavigate("messages");
   }
   학생고르기닫기();
   방구독끄기();
@@ -494,6 +586,7 @@ function 대화창열기(방아이디, 상대아이디, 표시이름, 종류, �
   보내기오류("");
   const 창 = document.getElementById("chat-window");
   창.hidden = false;
+  대화상세상태(true);
   창.dataset.publicId = 열린상대아이디;
   창.dataset.peerName = 표시이름 || "";
   대화머리그리기();
@@ -501,8 +594,9 @@ function 대화창열기(방아이디, 상대아이디, 표시이름, 종류, �
   기록.textContent = "";
 
   const 이방 = 방아이디;
+  const 이번기록 = 보인메시지;
   getMessages(이방, 내아이디).then(function (메시지들) {
-    if (열린방아이디 !== 이방) {
+    if (보인메시지 !== 이번기록) {
       return;
     }
     (메시지들 || []).forEach(function (메시지) {
@@ -515,8 +609,9 @@ function 대화창열기(방아이디, 상대아이디, 표시이름, 종류, �
     });
     대기메시지 = [];
     기록.scrollTop = 기록.scrollHeight;
+    대화읽음저장(이방, 내아이디);
   }).catch(function () {
-    if (열린방아이디 !== 이방) {
+    if (보인메시지 !== 이번기록) {
       return;
     }
     기록.textContent = "";
@@ -526,14 +621,8 @@ function 대화창열기(방아이디, 상대아이디, 표시이름, 종류, �
     기록.appendChild(글);
   });
 
-  markRead(이방, 내아이디).then(function () {
-    채팅목록그리기();
-  }).catch(function () {
-    채팅목록그리기();
-  });
-
   방구독끄기 = subscribeRoom(이방, function (메시지) {
-    if (열린방아이디 !== 이방) {
+    if (보인메시지 !== 이번기록) {
       return;
     }
     if (!기록준비) {
@@ -546,9 +635,7 @@ function 대화창열기(방아이디, 상대아이디, 표시이름, 종류, �
       매칭상태불러오기();
     }
     if (새로붙음 && 메시지.senderId !== 내아이디 && 메시지.kind !== "system") {
-      markRead(이방, 내아이디).then(function () {
-        채팅목록그리기();
-      }).catch(function () {});
+      대화읽음저장(이방, 내아이디);
     }
   });
 
@@ -561,7 +648,37 @@ function 대화창열기(방아이디, 상대아이디, 표시이름, 종류, �
   }
 }
 
+function 대화읽음저장(방아이디, 내아이디) {
+  const 창 = document.getElementById("chat-window");
+  if (!방아이디 || 방아이디 !== 열린방아이디 || !기록준비 || document.hidden || !창 || 창.closest("[hidden]")) {
+    return;
+  }
+  markRead(방아이디, 내아이디).then(채팅목록그리기).catch(function () {});
+}
+
+function 대화상세상태(열림) {
+  const 패널 = document.getElementById("messages-panel");
+  if (!패널) {
+    return;
+  }
+  패널.classList.toggle("has-open-chat", 열림);
+  const 빈상세 = 패널.querySelector("[data-message-empty], #message-detail-empty");
+  if (빈상세) {
+    빈상세.hidden = 열림;
+  }
+  패널.querySelectorAll(".chat-row").forEach(function (줄) {
+    const 선택 = 열림 && 줄.dataset.roomId === 열린방아이디;
+    줄.classList.toggle("is-active", 선택);
+    if (선택) {
+      줄.setAttribute("aria-current", "true");
+    } else {
+      줄.removeAttribute("aria-current");
+    }
+  });
+}
+
 function 대화창닫기() {
+  대화열기번호 += 1;
   방구독끄기();
   방구독끄기 = function () {};
   열린방아이디 = "";
@@ -588,6 +705,7 @@ function 대화창닫기() {
   if (창) {
     창.hidden = true;
   }
+  대화상세상태(false);
   학생고르기닫기();
 }
 
@@ -962,6 +1080,9 @@ function 매칭실행(공모전아이디) {
   const 방 = 열린방아이디;
   매칭누름중 = true;
   매칭누르기(나, 열린상대아이디, 공모전아이디, 최대, 방).then(function (코드) {
+    if (코드 === "matched") {
+      팀변경알리기();
+    }
     if (열린방아이디 !== 방) {
       return;
     }

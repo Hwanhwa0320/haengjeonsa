@@ -28,115 +28,23 @@ const 필터상태 = {
 };
 
 function 메인화면채우기(학생) {
-  document.getElementById("nickname").textContent = 학생.닉네임;
-  document.getElementById("grade").textContent = "행정학과 · " + 학생.학년 + "학년";
+  const 이름 = document.getElementById("nickname");
+  const 학년 = document.getElementById("grade");
+  if (이름) 이름.textContent = 학생.닉네임;
+  if (학년) 학년.textContent = "행정학과 · " + 학생.학년 + "학년";
+  홈아바타그리기(학생.닉네임);
   내정보불러오기(학생);
   온도준비(학생);
   공모전영역준비();
   AI고지준비(학생);
   수정화면연결();
-  홈탭준비();
 }
 
-// 휴대폰 하단 탭. 없는 주소는 홈이다. PC에서는 영역을 숨기지 않는다.
-const 홈탭영역 = {
-  home: [".profile-panel", ".contest-panel"],
-  likes: [".like-card"],
-  chats: [".chat-card"],
-  mine: [".team-card"]
-};
-const 홈탭전체 = [".profile-panel", ".like-card", ".chat-card", ".team-card", ".contest-panel"];
-let 홈탭연결됨 = false;
-
-function 홈탭준비() {
-  if (!document.querySelector(".home-tabs") || 홈탭연결됨) {
-    return;
+function 홈아바타그리기(닉네임) {
+  const 아바타 = document.querySelector(".profile-panel .home-avatar");
+  if (아바타 && 닉네임) {
+    아바타.textContent = 닉첫글(닉네임);
   }
-  홈탭연결됨 = true;
-  document.querySelectorAll(".home-tab").forEach(function (버튼) {
-    버튼.addEventListener("click", function () {
-      홈탭이동(버튼.dataset.tab);
-    });
-  });
-  window.addEventListener("hashchange", 홈탭적용);
-  if (window.matchMedia) {
-    const 쿼리 = window.matchMedia("(max-width: 768px)");
-    if (쿼리.addEventListener) {
-      쿼리.addEventListener("change", 홈탭적용);
-    } else if (쿼리.addListener) {
-      쿼리.addListener(홈탭적용);
-    }
-  }
-  채팅탭점연결();
-  홈탭적용();
-}
-
-function 홈탭이름() {
-  if (location.hash === "#likes") {
-    return "likes";
-  }
-  if (location.hash === "#chats") {
-    return "chats";
-  }
-  if (location.hash === "#mine") {
-    return "mine";
-  }
-  return "home";
-}
-
-function 홈탭이동(이름) {
-  const 탭 = 홈탭영역[이름] ? 이름 : "home";
-  const 해시 = 탭 === "home" ? "" : "#" + 탭;
-  const 지금 = 홈탭이름() === "home" ? "" : "#" + 홈탭이름();
-  if (해시 === 지금) {
-    홈탭적용();
-    window.scrollTo(0, 0);
-    return;
-  }
-  if (해시) {
-    location.hash = 해시;
-  } else {
-    history.pushState(null, "", location.pathname + location.search);
-    홈탭적용();
-  }
-  window.scrollTo(0, 0);
-}
-
-function 홈탭적용() {
-  const 모바일 = window.matchMedia && window.matchMedia("(max-width: 768px)").matches;
-  const 탭 = 모바일 ? 홈탭이름() : "home";
-  const 보일영역 = 홈탭영역[탭] || 홈탭영역.home;
-  홈탭전체.forEach(function (선택) {
-    const 요소 = document.querySelector("#home " + 선택);
-    if (!요소) {
-      return;
-    }
-    요소.hidden = 모바일 && 보일영역.indexOf(선택) === -1;
-  });
-  document.querySelectorAll(".home-tab").forEach(function (버튼) {
-    const 켜짐 = 버튼.dataset.tab === 탭;
-    버튼.classList.toggle("is-on", 켜짐);
-    if (켜짐) {
-      버튼.setAttribute("aria-current", "page");
-    } else {
-      버튼.removeAttribute("aria-current");
-    }
-  });
-}
-
-function 채팅탭점연결() {
-  const 칸 = document.getElementById("chat-preview");
-  const 점 = document.getElementById("tab-chat-dot");
-  if (!칸 || !점) {
-    return;
-  }
-  const 갱신 = function () {
-    점.hidden = !칸.querySelector(".chat-unread");
-  };
-  if (typeof MutationObserver === "function") {
-    new MutationObserver(갱신).observe(칸, { childList: true, subtree: true });
-  }
-  갱신();
 }
 
 function 공모전영역준비() {
@@ -144,6 +52,12 @@ function 공모전영역준비() {
   if (!격자) {
     return;
   }
+  const 대기 = document.createElement("p");
+  대기.className = "empty-message";
+  대기.setAttribute("role", "status");
+  대기.textContent = "공모전을 불러오는 중이에요.";
+  격자.replaceChildren(대기);
+  격자.setAttribute("aria-busy", "true");
   if (typeof getAllContests !== "function") {
     공모전불러오기실패(격자);
     return;
@@ -151,19 +65,32 @@ function 공모전영역준비() {
   getAllContests().then(function (목록) {
     공모전카드그리기(목록);
     필터준비(목록);
+    격자.removeAttribute('aria-busy');
   }).catch(function () {
     공모전불러오기실패(격자);
   });
 }
 
 function 공모전불러오기실패(격자) {
+  격자.removeAttribute('aria-busy');
   격자.textContent = "";
   const 안내 = document.createElement("p");
   안내.className = "empty-message";
   안내.textContent = typeof 공모전연결문구 === "string"
     ? 공모전연결문구
     : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+  안내.setAttribute("role", "status");
+  안내.appendChild(홈다시시도버튼(공모전영역준비));
   격자.appendChild(안내);
+}
+
+function 홈다시시도버튼(불러오기) {
+  const 버튼 = document.createElement("button");
+  버튼.type = "button";
+  버튼.className = "ghost-button";
+  버튼.textContent = "다시 시도";
+  버튼.addEventListener("click", 불러오기);
+  return 버튼;
 }
 
 // 다른 기기에서 고친 닉네임이 왼쪽 내 정보에 보이게 한다.
@@ -177,6 +104,7 @@ function 내정보불러오기(학생) {
   getProfile(공개아이디).then(function (프로필) {
     if (프로필 && 프로필.닉네임) {
       이름.textContent = 프로필.닉네임;
+      홈아바타그리기(프로필.닉네임);
       if (typeof 상단닉네임표시 === "function") {
         상단닉네임표시(프로필.닉네임);
       }
@@ -445,7 +373,7 @@ function 필터적용() {
   const 지금 = new Date();
   let 보이는수 = 0;
 
-  document.querySelectorAll(".contest-card").forEach(function (카드) {
+  document.querySelectorAll("#contest-grid .contest-card").forEach(function (카드) {
     const 검색본문 = 카드.dataset.search || "";
     const 키워드 = (카드.dataset.keywords || "").split("\n").filter(Boolean);
     const 검색됨 = 검색어 === "" || 검색본문.indexOf(검색어) !== -1;
@@ -462,7 +390,8 @@ function 필터적용() {
     }
   });
 
-  document.getElementById("empty-message").hidden = 보이는수 !== 0;
+  const 안내 = document.getElementById("empty-message");
+  if (안내) 안내.hidden = 보이는수 !== 0;
 }
 
 // 아직 마감 전이고, 마감일이 오늘부터 7일 안이면 참이다.
@@ -587,7 +516,7 @@ function 공모전카드만들기(공모전, 지금) {
     담기.textContent = "담기";
     담기.addEventListener("click", function () {
       if (typeof 담거나빼기 === "function") {
-        담거나빼기(공모전.id, 담기, true);
+        담거나빼기(공모전.id, 담기, false);
       }
     });
     카드.appendChild(담기);
@@ -687,29 +616,51 @@ function 이미지준비중칸() {
 
 // 연필 버튼을 누르면 내 정보 수정 화면으로 이동한다.
 function 수정화면연결() {
-  document.getElementById("edit-profile").addEventListener("click", function () {
+  const 버튼 = document.getElementById("edit-profile");
+  if (!버튼) return;
+  버튼.addEventListener("click", function () {
     window.location.href = "profile-edit.html";
   });
 }
 
 let 진행번호 = 0;
+let 진행줄관찰;
+let 진행상세창;
 
-// 참가한 공모전과, 내가 들어간 팀을 한 카드에 그린다. 담기만 한 공모전은 빼 둔다.
+window.addEventListener("social:viewchange", function (이벤트) {
+  if (이벤트.detail.view !== "home") {
+    진행상세닫기();
+  }
+});
+window.addEventListener("pagehide", 진행상세닫기);
+
+function 진행상세닫기() {
+  if (진행상세창 && 진행상세창.open) {
+    진행상세창.close();
+  }
+}
+
+// 참가했거나 팀이 확정된 공모전을 한 번씩 보여 준다.
 function 진행공모전그리기() {
   const 칸 = document.getElementById("team-list");
   if (!칸) {
     return;
   }
+  const 번호 = ++진행번호;
+  진행상세닫기();
+  if (진행줄관찰) {
+    진행줄관찰.disconnect();
+  }
   const 학생 = typeof 로그인한학생가져오기 === "function" ? 로그인한학생가져오기() : null;
   const 나 = 학생 && typeof 공개아이디확보 === "function" ? 공개아이디확보(학생) : "";
   if (!나 || typeof getMyCart !== "function" || typeof 내진행팀 !== "function") {
-    진행빈칸(칸, "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+    진행빈칸(칸, "진행 중인 공모전을 불러오지 못했어요.", 홈다시시도버튼(진행공모전그리기));
     return;
   }
-  const 번호 = ++진행번호;
   칸.textContent = "";
   const 기다리는중 = document.createElement("p");
   기다리는중.className = "team-empty";
+  기다리는중.setAttribute("role", "status");
   기다리는중.textContent = "불러오는 중이에요";
   칸.appendChild(기다리는중);
   Promise.all([
@@ -725,7 +676,7 @@ function 진행공모전그리기() {
     if (번호 !== 진행번호) {
       return;
     }
-    진행빈칸(칸, "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+    진행빈칸(칸, "진행 중인 공모전을 불러오지 못했어요.", 홈다시시도버튼(진행공모전그리기));
   });
 }
 
@@ -775,7 +726,11 @@ function 진행카드채우기(칸, 나, 장바구니, 팀들, 공모전들, 번
     return new Date(가.마감) - new Date(나란.마감);
   });
   if (목록.length === 0) {
-    진행빈칸(칸, "진행 중인 공모전이 없어요. 장바구니에서 참가하기를 눌러 보세요.");
+    const 링크 = document.createElement("a");
+    링크.className = "primary-button";
+    링크.href = "#search";
+    링크.textContent = "공모전 검색";
+    진행빈칸(칸, "진행 중인 공모전이 없어요. 관심 있는 공모전을 찾아 참가해 보세요.", 링크);
     return;
   }
   const 사람들 = [];
@@ -791,7 +746,7 @@ function 진행카드채우기(칸, 나, 장바구니, 팀들, 공모전들, 번
     });
   });
   const 프로필일 = 사람들.length && typeof getProfiles === "function"
-    ? getProfiles(사람들)
+    ? getProfiles(사람들).catch(function () { return {}; })
     : Promise.resolve({});
   const 평가일 = Promise.all(목록.map(function (공모전) {
     return 상호평가상태(나, 공모전, 팀맵[공모전.id]);
@@ -800,9 +755,8 @@ function 진행카드채우기(칸, 나, 장바구니, 팀들, 공모전들, 번
     if (번호 !== 진행번호) {
       return;
     }
-    칸.textContent = "";
-    목록.forEach(function (공모전, 순번) {
-      칸.appendChild(진행칸(
+    진행줄그리기(칸, 목록, function (공모전, 순번) {
+      return 진행칸(
         공모전,
         팀맵[공모전.id],
         나,
@@ -810,9 +764,101 @@ function 진행카드채우기(칸, 나, 장바구니, 팀들, 공모전들, 번
         지금,
         !!참가맵[공모전.id],
         묶음[1][순번]
-      ));
+      );
     });
   });
+}
+
+function 진행줄그리기(칸, 목록, 상세만들기) {
+  const 줄 = document.createElement("div");
+  줄.className = "team-stories-track";
+  줄.id = "team-stories-track";
+  const 창 = document.createElement("dialog");
+  창.className = "team-story-dialog";
+  창.id = "team-story-dialog";
+  창.setAttribute("aria-labelledby", "team-story-title");
+
+  const 닫기 = document.createElement("button");
+  닫기.type = "button";
+  닫기.className = "team-story-close";
+  닫기.setAttribute("aria-label", "공모전 닫기");
+  닫기.textContent = "×";
+  닫기.autofocus = true;
+  닫기.addEventListener("click", 진행상세닫기);
+  창.addEventListener("click", function (이벤트) {
+    if (이벤트.target === 창) 진행상세닫기();
+  });
+  const 내용 = document.createElement("div");
+  내용.className = "team-story-content";
+  창.addEventListener("close", function () {
+    if (!창.open) 내용.replaceChildren();
+  });
+  창.append(닫기, 내용);
+
+  목록.forEach(function (공모전, 순번) {
+    const 이름 = String(공모전.이름 || "").trim() || "공모전";
+    const 버튼 = document.createElement("button");
+    버튼.type = "button";
+    버튼.className = "team-story";
+    버튼.title = 이름;
+    버튼.setAttribute("aria-haspopup", "dialog");
+    버튼.setAttribute("aria-controls", 창.id);
+
+    const 원 = document.createElement("span");
+    원.className = "team-story-poster";
+    원.setAttribute("aria-hidden", "true");
+    원.textContent = 닉첫글(이름);
+    if (공모전.이미지) {
+      const 이미지 = document.createElement("img");
+      이미지.alt = "";
+      이미지.addEventListener("error", function () { 이미지.remove(); });
+      이미지.src = 공모전.이미지;
+      원.appendChild(이미지);
+    }
+
+    const 글 = document.createElement("span");
+    글.className = "team-story-name";
+    글.textContent = 이름;
+    버튼.append(원, 글);
+    버튼.addEventListener("click", function () {
+      내용.replaceChildren(상세만들기(공모전, 순번));
+      버튼.focus({ preventScroll: true });
+      창.showModal();
+    });
+    줄.appendChild(버튼);
+  });
+
+  const 이동 = document.createElement("div");
+  이동.className = "team-stories-controls";
+  이동.hidden = true;
+  const 이전 = 진행줄이동버튼(줄, -1, "이전 공모전", "‹");
+  const 다음 = 진행줄이동버튼(줄, 1, "다음 공모전", "›");
+  이동.append(이전, 다음);
+  function 이동버튼갱신() {
+    const 한계 = 줄.scrollWidth - 줄.clientWidth;
+    이동.hidden = 한계 <= 1;
+    이전.disabled = 줄.scrollLeft <= 1;
+    다음.disabled = 줄.scrollLeft >= 한계 - 1;
+  }
+  줄.addEventListener("scroll", 이동버튼갱신, { passive: true });
+  칸.replaceChildren(줄, 이동, 창);
+  진행상세창 = 창;
+  진행줄관찰 = new ResizeObserver(이동버튼갱신);
+  진행줄관찰.observe(줄);
+  이동버튼갱신();
+}
+
+function 진행줄이동버튼(줄, 방향, 이름, 표시) {
+  const 버튼 = document.createElement("button");
+  버튼.type = "button";
+  버튼.textContent = 표시;
+  버튼.setAttribute("aria-label", 이름);
+  버튼.setAttribute("aria-controls", 줄.id);
+  버튼.addEventListener("click", function () {
+    const 줄너비 = 줄.clientWidth;
+    줄.scrollBy({ left: 방향 * 줄너비, behavior: "auto" });
+  });
+  return 버튼;
 }
 
 // 마감된 공모전만 평가 대상이 있는지를 본다. 마감 전이면 부르지 않는다.
@@ -859,9 +905,10 @@ function 진행칸(공모전, 팀, 나, 프로필맵, 지금, 참가함, 평가�
   상자.className = "team-contest";
   const 머리 = document.createElement("div");
   머리.className = "team-contest-top";
-  const 이름 = document.createElement("p");
+  const 이름 = document.createElement("h2");
+  이름.id = "team-story-title";
   이름.className = "team-contest-name";
-  이름.textContent = 공모전.이름 || "공모전";
+  이름.textContent = String(공모전.이름 || "").trim() || "공모전";
   머리.appendChild(이름);
   const 표시 = 진행상태표시(공모전, 참가함, !!(팀 && (팀.members || []).length));
   if (표시) {
@@ -897,7 +944,69 @@ function 진행칸(공모전, 팀, 나, 프로필맵, 지금, 참가함, 평가�
   if (공모전마감표시(공모전)) {
     상자.appendChild(상호평가칸(공모전, 평가상태));
   }
+  상자.appendChild(진행공모전동작(공모전, 팀, 나));
   return 상자;
+}
+
+function 진행공모전동작(공모전, 팀, 나) {
+  const 줄 = document.createElement("div");
+  줄.className = "team-contest-actions";
+  const 상세 = document.createElement("a");
+  상세.className = "ghost-button";
+  상세.href = "contest.html?id=" + encodeURIComponent(공모전.id);
+  상세.textContent = "공모전 상세";
+  줄.appendChild(상세);
+  if (팀 && 팀.members && 팀.members.length > 1) {
+    const 대화 = document.createElement("button");
+    대화.type = "button";
+    대화.className = "ghost-button";
+    대화.textContent = "팀 대화";
+    const 안내 = document.createElement("p");
+    안내.className = "team-story-error";
+    안내.setAttribute("role", "status");
+    대화.addEventListener("click", function () {
+      팀대화열기(공모전, 팀, 나, 대화, 안내);
+    });
+    줄.append(대화, 안내);
+  }
+  return 줄;
+}
+
+async function 팀대화열기(공모전, 팀, 나, 버튼, 안내) {
+  const 제목 = 공모전.이름 + " 팀 대화";
+  const 창 = 버튼.closest(".team-story-dialog");
+  버튼.disabled = true;
+  안내.textContent = "";
+  try {
+    const 목록 = await listMyRooms(나);
+    const 후보 = 목록.filter(function (방) {
+      return 방.type === "group" && (방.contestId === 공모전.id || (!방.contestId && 방.title === 제목))
+        && 방.memberCount === 팀.members.length;
+    });
+    let 대화방;
+    for (const 방 of 후보) {
+      const 멤버 = await getRoomMembers(방.id);
+      if (팀.members.every(function (아이디) { return 멤버.includes(아이디); })) {
+        대화방 = 방;
+        break;
+      }
+    }
+    if (!창.open || !버튼.isConnected) return;
+    if (!대화방) {
+      대화방 = await createGroupRoom(나, 팀.members, 제목, {
+        contestId: 공모전.id,
+        maxMembers: 팀최대(팀, 공모전)
+      });
+    }
+    if (!창.open || !버튼.isConnected) return;
+    창.close();
+    대화창열기(대화방.id, "", 대화방.title || 제목, 대화방.type, 공모전.id);
+  } catch (오류) {
+    const 문구 = "팀 대화를 열지 못했어요. 다시 시도해 주세요.";
+    if (창.open && 버튼.isConnected) 안내.textContent = 문구;
+  } finally {
+    버튼.disabled = false;
+  }
 }
 
 // 오른쪽 위 표시만 한다. 마감 전은 참가중, 마감 후는 참여 완료.
@@ -938,6 +1047,7 @@ function 상호평가칸(공모전, 평가상태) {
     버튼.textContent = "✍️ 상호평가 하기";
     버튼.addEventListener("click", function () {
       if (typeof openReview === "function") {
+        진행상세닫기();
         openReview(공모전.id);
       }
     });
@@ -1031,10 +1141,12 @@ function 팀최대(팀, 공모전) {
   return 4;
 }
 
-function 진행빈칸(칸, 문구) {
+function 진행빈칸(칸, 문구, 동작) {
   칸.textContent = "";
   const 글 = document.createElement("p");
   글.className = "team-empty";
+  글.setAttribute("role", "status");
   글.textContent = 문구;
   칸.appendChild(글);
+  if (동작) 칸.appendChild(동작);
 }

@@ -7,6 +7,7 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/posts.css">
 </head>
 <body>
   <!-- 관리자 확인 전에는 숨긴다. 학생 학번·생년월일은 이 화면에 두지 않는다. -->
@@ -34,6 +35,7 @@
         <button class="admin-nav-button" type="button" data-panel="contests" aria-current="page">공모전 관리</button>
         <button class="admin-nav-button" type="button" data-panel="reports">신고 관리</button>
         <button class="admin-nav-button" type="button" data-panel="reviews">상호평가 기록</button>
+        <button class="admin-nav-button" type="button" data-panel="posts">홈 게시물 관리</button>
       </nav>
 
       <div class="admin-main">
@@ -346,6 +348,41 @@
           <p id="review-empty" class="empty-message" hidden>상호평가 기록이 없어요</p>
           <div id="review-list" class="proof-list"></div>
         </section>
+
+        <section id="panel-posts" hidden>
+          <div class="admin-toolbar">
+            <h1 class="admin-title">홈 게시물 관리</h1>
+            <button id="post-new" class="primary-button" type="button" disabled>게시물 작성</button>
+          </div>
+          <p id="post-admin-message" class="message" role="status" hidden></p>
+          <button id="post-retry" class="ghost-button" type="button" hidden>다시 불러오기</button>
+          <form id="post-form" class="admin-form post-form" hidden>
+            <h2 id="post-form-title" class="admin-section-title">게시물 작성</h2>
+            <div class="field">
+              <label for="post-title">제목</label>
+              <input id="post-title" type="text" maxlength="120" required>
+            </div>
+            <div class="field">
+              <label for="post-body">본문</label>
+              <textarea id="post-body" rows="7" maxlength="3000" required></textarea>
+            </div>
+            <div class="field">
+              <label for="post-image">사진</label>
+              <input id="post-image" type="file" accept="image/jpeg,image/png,image/webp" aria-describedby="post-image-hint">
+              <p id="post-image-hint" class="field-hint">공개 게시물에 사진 1장이 필요해요. JPG, PNG, WebP · 최대 2MB</p>
+              <img id="post-preview" class="post-image-preview" alt="첨부 사진 미리보기" hidden>
+              <button id="post-clear-image" class="ghost-button admin-small" type="button" hidden>사진 빼기</button>
+            </div>
+            <label class="post-publish"><input id="post-published" type="checkbox" checked> 학생 홈에 공개</label>
+            <p id="post-form-message" class="message" role="status" hidden></p>
+            <div class="admin-form-actions">
+              <button id="post-cancel" class="ghost-button" type="button">취소</button>
+              <button id="post-save" class="primary-button" type="submit">저장</button>
+            </div>
+          </form>
+          <div id="post-admin-list" class="post-admin-list"></div>
+          <button id="post-admin-more" class="ghost-button" type="button" hidden>더 불러오기</button>
+        </section>
       </div>
     </div>
   </div>
@@ -359,6 +396,7 @@
   <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
   <script src="js/supabase-client.js"></script>
   <script src="js/admin-store.js"></script>
+  <script src="js/post-store.js"></script>
   <script src="data/carts.js"></script>
   <script src="js/profile-store.js"></script>
   <script src="js/cart-store.js"></script>
@@ -368,5 +406,6 @@
   <script src="js/admin.js"></script>
   <script src="js/admin-report.js"></script>
   <script src="js/admin-review.js"></script>
+  <script src="js/admin-posts.js"></script>
 </body>
 </html>

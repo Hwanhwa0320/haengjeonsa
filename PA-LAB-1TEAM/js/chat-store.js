@@ -443,7 +443,7 @@ function 초대문장(초대한사람, 대상들) {
 }
 
 // 단톡방을 만들고 안내 메시지를 남긴다. 참여자는 만든 사람을 포함해 4명까지다.
-async function createGroupRoom(creatorId, memberIds, title) {
+async function createGroupRoom(creatorId, memberIds, title, options) {
   const 참여자 = [];
   function 담기(아이디) {
     if (아이디 && 참여자.indexOf(아이디) === -1) {
@@ -452,8 +452,13 @@ async function createGroupRoom(creatorId, memberIds, title) {
   }
   담기(creatorId);
   (memberIds || []).forEach(담기);
-  if (참여자.length > 4) {
-    throw new Error("단톡방은 최대 4명까지예요.");
+  const 팀대화 = options && options.contestId;
+  const 요청정원 = Number(options && options.maxMembers);
+  const 정원 = 팀대화
+    ? Math.max(참여자.length, Number.isInteger(요청정원) ? 요청정원 : 참여자.length)
+    : 4;
+  if (참여자.length > 정원 || 정원 > 20) {
+    throw new Error(팀대화 ? "팀 대화는 최대 20명까지예요." : "단톡방은 최대 4명까지예요.");
   }
   if (참여자.length < 2) {
     throw new Error("함께할 학생을 골라 주세요");
@@ -467,19 +472,24 @@ async function createGroupRoom(creatorId, memberIds, title) {
     .insert({
       type: "group",
       title: 제목,
-      max_members: 4,
-      created_by: creatorId
+      max_members: 정원,
+      created_by: creatorId,
+      ...(팀대화 ? { contest_id: options.contestId } : {})
     })
     .select(고르는열)
     .single();
   // 최대 인원 열이 아직 안 보여도 단톡방은 만든다. 4명 제한은 초대한 화면에서 막는다.
   if (결과.error && String(결과.error.message || "").indexOf("max_members") !== -1) {
+    if (정원 > 4) {
+      throw new Error("팀 대화 정원 설정이 필요해요. 관리자에게 문의해 주세요.");
+    }
     결과 = await 채팅클라이언트()
       .from("rooms")
       .insert({
         type: "group",
         title: 제목,
-        created_by: creatorId
+        created_by: creatorId,
+        ...(팀대화 ? { contest_id: options.contestId } : {})
       })
       .select(고르는열)
       .single();

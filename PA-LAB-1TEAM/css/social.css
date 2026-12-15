@@ -1,0 +1,855 @@
+#home.social-app {
+  --social-rail: 224px;
+  --social-gap: clamp(24px, 3vw, 48px);
+  --social-ink: #172747;
+  --social-muted: #52617a;
+  --social-line: #e3e8f0;
+  --social-blue: #edf2fa;
+  --social-orange: #b75519;
+  color: var(--social-ink);
+  background: #f7f9fc;
+  padding-bottom: 0;
+}
+
+.social-app :focus-visible {
+  outline: 2px solid var(--color-main);
+  outline-offset: 3px;
+}
+
+.social-symbols {
+  position: absolute;
+  overflow: hidden;
+}
+
+.social-icon {
+  display: block;
+  flex: 0 0 auto;
+  width: 23px;
+  height: 23px;
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1.8;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.social-app .social-sidebar {
+  position: fixed;
+  inset: 0 auto 0 0;
+  z-index: 4;
+  width: var(--social-rail);
+  height: 100dvh;
+  border: 0;
+  border-right: 1px solid var(--social-line);
+  background: #fff;
+}
+
+.social-app .social-sidebar-inner {
+  align-items: stretch;
+  justify-content: flex-start;
+  flex-direction: column;
+  gap: 38px;
+  width: 100%;
+  height: 100%;
+  margin: 0;
+  padding: 34px 16px 18px;
+  overflow-y: auto;
+}
+
+.social-brand {
+  display: flex;
+  align-items: center;
+  align-self: flex-start;
+  min-width: 0;
+  margin: 0 10px;
+  color: var(--social-ink);
+  text-decoration: none;
+}
+
+.social-brand-logo {
+  display: block;
+  flex: 0 0 auto;
+  object-fit: contain;
+  object-position: left center;
+}
+
+.social-brand-name {
+  font-size: 26px;
+  font-weight: 850;
+  letter-spacing: -.075em;
+}
+
+.social-brand-name span {
+  color: var(--social-orange);
+}
+
+.social-nav,
+.social-app .social-utilities {
+  display: flex;
+  flex-direction: column;
+  align-items: stretch;
+  gap: 5px;
+}
+
+.social-app .social-utilities {
+  margin-top: auto;
+  padding-top: 14px;
+  border-top: 1px solid var(--social-line);
+}
+
+.social-nav-item,
+.social-app .social-utilities .help-icon {
+  position: relative;
+  display: flex;
+  align-items: center;
+  gap: 13px;
+  width: 100%;
+  min-width: 0;
+  min-height: 48px;
+  margin: 0;
+  padding: 0 12px;
+  border: 0;
+  border-radius: 11px;
+  background: transparent;
+  color: var(--social-ink);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.social-nav-icon {
+  position: relative;
+  display: flex;
+}
+
+.social-nav-item:hover,
+.social-app .social-utilities .help-icon:hover {
+  background: #f4f6fa;
+}
+
+.social-nav-item[aria-current="page"] {
+  background: var(--social-blue);
+  color: var(--color-main);
+  font-weight: 800;
+}
+
+.social-nav-item[aria-current="page"] .social-icon {
+  stroke-width: 2.2;
+}
+
+.social-app .social-utilities .help-icon {
+  justify-content: flex-start;
+}
+
+.social-app .social-utilities .help-icon svg {
+  flex: 0 0 auto;
+  width: 23px;
+  height: 23px;
+}
+
+.social-app .social-utilities .help-tip {
+  position: static;
+  display: block;
+  padding: 0;
+  transform: none;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  opacity: 1;
+  visibility: visible;
+}
+
+.social-badge,
+.social-utilities .cart-count {
+  position: absolute;
+  top: -5px;
+  left: 15px;
+  min-width: 17px;
+  height: 17px;
+  padding: 0 4px;
+  border: 1px solid #fff;
+  border-radius: 20px;
+  background: var(--social-orange);
+  color: #fff;
+  font-size: 10px;
+  font-weight: 750;
+  line-height: 15px;
+  text-align: center;
+}
+
+.social-workspace {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(265px, 1fr);
+  align-items: start;
+  column-gap: var(--social-gap);
+  width: auto;
+  max-width: 1460px;
+  min-height: 100dvh;
+  margin-left: var(--social-rail);
+  padding: 46px var(--social-gap) 52px;
+}
+
+.social-view {
+  grid-area: 1 / 1;
+  min-width: 0;
+}
+
+.social-view-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 22px;
+}
+
+.social-app .social-view-header h1 {
+  margin: 0;
+  color: var(--social-ink);
+  font-size: clamp(25px, 2.35vw, 34px);
+  font-weight: 800;
+  line-height: 1.25;
+  letter-spacing: -.045em;
+}
+
+.social-app .social-view-header button {
+  min-height: 36px;
+  padding: 5px 12px;
+  font-size: 13px;
+}
+
+.social-profile {
+  display: grid;
+  grid-area: 1 / 2;
+  gap: 16px;
+  min-width: 0;
+  margin-top: 65px;
+}
+
+.social-profile-header {
+  display: none;
+}
+
+[data-social-view="profile"] .social-profile {
+  grid-area: 1 / 1;
+  margin-top: 0;
+}
+
+[data-social-view="profile"] .social-profile-header {
+  display: flex;
+  margin-bottom: 6px;
+}
+
+.social-profile .profile-panel,
+.social-profile .like-card,
+.social-view .team-card,
+.social-notifications,
+.social-inbox {
+  min-width: 0;
+  border: 1px solid var(--social-line);
+  border-radius: 17px;
+  background: #fff;
+  box-shadow: 0 3px 14px #263b6008;
+}
+
+.social-profile .profile-panel {
+  gap: 10px;
+  padding: clamp(18px, 2vw, 26px);
+}
+
+.social-profile .profile-top {
+  justify-content: space-between;
+  margin-bottom: 6px;
+}
+
+.social-profile .home-avatar {
+  width: 68px;
+  height: 68px;
+  border: 1px solid #dfe8f7;
+  background: #edf3fc;
+  color: var(--color-main);
+}
+
+.social-profile .home-avatar svg {
+  width: 34px;
+  height: 34px;
+}
+
+.social-profile .temp-button {
+  gap: 3px;
+  padding: 8px 11px;
+  border: 1px solid #f3dfcf;
+  border-radius: 10px;
+  background: #fff5ed;
+}
+
+.social-profile .temp-label {
+  color: #7e502f;
+}
+
+.social-profile .temp-value {
+  color: var(--social-orange);
+  font-size: 20px;
+}
+
+.social-profile .temp-value.is-error {
+  color: var(--social-muted);
+  font-size: 12px;
+}
+
+.social-profile .nickname {
+  color: var(--social-ink);
+  font-size: 23px;
+  font-weight: 800;
+  overflow-wrap: anywhere;
+}
+
+.social-profile .profile-line {
+  color: var(--social-muted);
+}
+
+.social-profile .profile-view-link {
+  min-height: 38px;
+  margin-top: 4px;
+  border-color: #dce5f2;
+  background: #f6f8fc;
+  color: var(--color-main);
+}
+
+.social-profile .profile-view-link:hover {
+  background: var(--social-blue);
+}
+
+.social-profile .like-card,
+.social-view .team-card {
+  padding: clamp(16px, 2vw, 24px);
+}
+
+.social-card-header {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 10px;
+  margin-bottom: 16px;
+}
+
+.social-card-header h2,
+.social-profile .like-card h2 {
+  color: var(--social-ink);
+  font-size: 18px;
+}
+
+.social-card-header h2 {
+  margin: 0;
+}
+
+.social-text-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  color: var(--color-main);
+  font-size: 14px;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.social-text-link:hover {
+  text-decoration: underline;
+}
+
+.social-text-link .social-icon {
+  width: 16px;
+  height: 16px;
+}
+
+.social-view .team-empty {
+  display: grid;
+  place-items: center;
+  min-height: 114px;
+  padding: 16px;
+  border: 1px solid var(--social-line);
+  border-radius: 12px;
+  background: #f8fafd;
+  color: var(--social-muted);
+  text-align: center;
+}
+
+.social-view .team-contest + .team-contest {
+  margin-top: 22px;
+  padding-top: 22px;
+}
+
+.social-view .team-contest-name {
+  color: var(--social-ink);
+  font-size: 17px;
+}
+
+.social-view .team-contest-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 8px;
+  margin-top: 14px;
+}
+
+.social-view .contest-grid {
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 236px), 1fr));
+}
+
+.social-view .search-panel {
+  border-color: var(--social-line);
+  border-radius: 14px;
+}
+
+.social-inbox {
+  display: grid;
+  grid-template-columns: minmax(202px, 39%) minmax(0, 1fr);
+  min-height: clamp(440px, calc(100dvh - 172px), 760px);
+}
+
+.social-inbox .chat-card {
+  min-width: 0;
+  padding: 15px;
+  border: 0;
+  border-right: 1px solid var(--social-line);
+  border-radius: 17px 0 0 17px;
+  box-shadow: none;
+}
+
+.social-inbox .chat-card-head {
+  min-height: 34px;
+  margin-bottom: 8px;
+}
+
+.social-inbox .chat-card-head h2 {
+  font-size: 15px;
+}
+
+.social-inbox .chat-new {
+  min-height: 32px;
+  white-space: nowrap;
+}
+
+.social-inbox .chat-search {
+  width: 100%;
+  min-height: 36px;
+  margin-bottom: 5px;
+  padding: 8px 10px;
+  border: 1px solid var(--social-line);
+  border-radius: 9px;
+  background: #f8fafd;
+  color: var(--social-ink);
+  font: inherit;
+  font-size: 13px;
+}
+
+.social-inbox .chat-row {
+  padding: 8px;
+  border-radius: 10px;
+}
+
+.social-inbox .chat-row:hover,
+.social-inbox .chat-row.is-active {
+  background: var(--social-blue);
+}
+
+.social-inbox .chat-avatar {
+  background: #e7eef9;
+}
+
+#message-detail {
+  display: grid;
+  min-width: 0;
+  min-height: 0;
+}
+
+.social-message-empty {
+  display: grid;
+  align-content: center;
+  justify-items: center;
+  gap: 15px;
+  padding: 20px;
+  color: var(--social-muted);
+  text-align: center;
+}
+
+.social-message-empty p {
+  margin: 0;
+}
+
+.social-message-empty .social-icon {
+  width: 62px;
+  height: 62px;
+  padding: 15px;
+  border-radius: 50%;
+  background: var(--social-blue);
+  color: var(--color-main);
+}
+
+.has-open-chat .social-message-empty {
+  display: none;
+}
+
+#message-detail .chat-window {
+  position: relative;
+  inset: auto;
+  z-index: auto;
+  width: 100%;
+  height: clamp(440px, calc(100dvh - 172px), 760px);
+  max-height: none;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 0 17px 17px 0;
+  box-shadow: none;
+}
+
+#message-detail .chat-window-head {
+  min-height: 62px;
+  padding: 10px 12px;
+}
+
+#message-detail .chat-close {
+  min-width: 32px;
+  min-height: 32px;
+}
+
+.social-notifications .notification-item {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 15px 18px;
+}
+
+.social-notifications {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+.social-notifications .notification-item + .notification-item {
+  border-top: 1px solid var(--social-line);
+}
+
+.social-notifications .notification-item:first-child {
+  border-radius: 16px 16px 0 0;
+}
+
+.social-notifications .notification-item:last-child {
+  border-radius: 0 0 16px 16px;
+}
+
+.social-notifications .notification-item:only-child {
+  border-radius: 16px;
+}
+
+.social-notifications .notification-item.is-unread {
+  background: #f3f7fd;
+}
+
+.social-notifications .notification-main {
+  display: flex;
+  align-items: center;
+  gap: 12px;
+  flex: 1;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  text-decoration: none;
+}
+
+.social-notifications .notification-main:hover .notification-title {
+  text-decoration: underline;
+}
+
+.social-notifications .notification-icon {
+  display: grid;
+  flex: 0 0 38px;
+  place-items: center;
+  width: 38px;
+  height: 38px;
+  padding: 9px;
+  border-radius: 50%;
+  background: #fff1e5;
+  color: var(--social-orange);
+}
+
+.social-notifications .notification-icon svg {
+  width: 100%;
+  height: 100%;
+}
+
+.social-notifications .notification-copy {
+  display: grid;
+  gap: 5px;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.social-notifications .notification-title {
+  font-size: 15px;
+  font-weight: 750;
+}
+
+.social-notifications .notification-description,
+.social-notifications .notification-time,
+.social-notifications .notification-state {
+  margin: 0;
+  color: var(--social-muted);
+  font-size: 13px;
+}
+
+.social-notifications .notification-time {
+  font-size: 12px;
+}
+
+.social-notifications .notification-mark-read {
+  flex: 0 0 auto;
+  min-height: 32px;
+  padding: 3px 9px;
+  border: 1px solid #dce5f2;
+  border-radius: 8px;
+  background: #fff;
+  color: var(--color-main);
+  font: inherit;
+  font-size: 12px;
+  cursor: pointer;
+}
+
+.social-notifications .notification-state {
+  padding: 32px 20px;
+  text-align: center;
+}
+
+@media (min-width: 701px) {
+  [data-social-view="home"] .social-workspace,
+  [data-social-view="search"] .social-workspace {
+    height: 100dvh;
+    grid-template-rows: minmax(0, 1fr);
+    padding-block: 0;
+  }
+
+  [data-social-view="home"] [data-panel="home"],
+  [data-social-view="search"] [data-panel="search"] {
+    align-self: stretch;
+    min-height: 0;
+    margin-inline: -5px;
+    padding: 46px 5px 52px;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+    scrollbar-gutter: stable;
+  }
+
+  [data-social-view="home"] .social-profile,
+  [data-social-view="search"] .social-profile {
+    max-height: max(0px, calc(100dvh - 128px));
+    margin: 107px -5px 0;
+    padding: 4px 5px;
+    overflow-y: auto;
+    overscroll-behavior-y: contain;
+  }
+}
+
+@media (min-width: 1121px) and (max-width: 1280px) {
+  #home.social-app {
+    --social-rail: 179px;
+    --social-gap: 23px;
+  }
+}
+
+@media (min-width: 1100px) and (max-width: 1120px) {
+  .social-workspace {
+    grid-template-columns: minmax(0, 2fr) minmax(248px, 1fr);
+  }
+}
+
+@media (min-width: 701px) and (max-width: 1120px) {
+  #home.social-app {
+    --social-rail: 72px;
+  }
+
+  [data-social-view="home"] .social-workspace,
+  [data-social-view="search"] .social-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-social-view="home"] .social-profile,
+  [data-social-view="search"] .social-profile {
+    display: none;
+  }
+
+  .social-app .social-sidebar-inner {
+    padding-right: 10px;
+    padding-left: 10px;
+  }
+
+  .social-brand {
+    align-self: center;
+    max-width: 38px;
+    margin: 0;
+    overflow: hidden;
+  }
+
+  .social-nav-label,
+  .social-app .social-utilities .help-tip {
+    display: none;
+  }
+
+  .social-brand-name {
+    font-size: 12px;
+  }
+
+  .social-nav-item,
+  .social-app .social-utilities .help-icon {
+    justify-content: center;
+    padding: 0;
+  }
+}
+
+@media (max-width: 960px) {
+  [data-social-view="messages"] .social-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  [data-social-view="messages"] .social-profile {
+    display: none;
+  }
+}
+
+@media (max-width: 700px) {
+  #home.social-app {
+    --social-rail: 0px;
+    --social-gap: 16px;
+    padding-bottom: calc(62px + env(safe-area-inset-bottom, 0px));
+  }
+
+  .social-app .social-sidebar {
+    inset: 0 0 auto;
+    width: 100%;
+    height: 54px;
+    border-right: 0;
+    border-bottom: 1px solid var(--social-line);
+  }
+
+  .social-app .social-sidebar-inner {
+    align-items: center;
+    justify-content: space-between;
+    flex-direction: row;
+    gap: 10px;
+    padding: 0 14px;
+    overflow: visible;
+  }
+
+  .social-brand {
+    align-self: center;
+    margin: 0;
+  }
+
+  .social-brand-logo {
+    width: 101px;
+    height: 35px;
+  }
+
+  .social-brand-name {
+    font-size: 21px;
+  }
+
+  .social-app .social-utilities {
+    flex-direction: row;
+    align-items: center;
+    gap: 3px;
+    margin: 0;
+    padding: 0;
+    border: 0;
+  }
+
+  .social-utilities .social-nav-item,
+  .social-app .social-utilities .help-icon {
+    justify-content: center;
+    width: 38px;
+    min-height: 38px;
+    padding: 0;
+  }
+
+  .social-utilities .social-nav-label,
+  .social-app .social-utilities .help-tip {
+    display: none;
+  }
+
+  .social-nav {
+    position: fixed;
+    inset: auto 0 0;
+    flex-direction: row;
+    gap: 0;
+    padding: 3px 4px env(safe-area-inset-bottom, 0px);
+    border-top: 1px solid var(--social-line);
+    background: #fff;
+  }
+
+  .social-nav .social-nav-item {
+    flex: 1;
+    justify-content: center;
+    flex-direction: column;
+    gap: 4px;
+    min-height: 55px;
+    padding: 3px 1px;
+    border-radius: 8px;
+    font-size: 11px;
+    white-space: nowrap;
+  }
+
+  .social-nav .social-icon {
+    width: 21px;
+    height: 21px;
+  }
+
+  .social-workspace {
+    grid-template-columns: minmax(0, 1fr);
+    min-height: 0;
+    padding: 74px var(--social-gap) 20px;
+  }
+
+  .social-view-header {
+    margin-bottom: 16px;
+  }
+
+  .social-profile {
+    display: none;
+  }
+
+  [data-social-view="profile"] .social-profile {
+    display: grid;
+  }
+
+  .social-inbox {
+    display: block;
+    min-height: 0;
+  }
+
+  .social-inbox .chat-card {
+    border: 0;
+    border-radius: 17px;
+  }
+
+  #message-detail,
+  .has-open-chat .chat-card {
+    display: none;
+  }
+
+  .has-open-chat #message-detail {
+    display: grid;
+  }
+
+  #message-detail .chat-window {
+    height: max(370px, calc(100dvh - 192px - env(safe-area-inset-bottom, 0px)));
+    border-radius: 17px;
+  }
+}

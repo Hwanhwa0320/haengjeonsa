@@ -191,6 +191,13 @@ function 메뉴전환(이름) {
   if (평가칸) {
     평가칸.hidden = 이름 !== "reviews";
   }
+  const 게시글칸 = document.getElementById("panel-posts");
+  if (게시글칸) {
+    게시글칸.hidden = 이름 !== "posts";
+  }
+  if (이름 === "posts" && typeof 게시글관리열기 === "function") {
+    게시글관리열기();
+  }
   if (이름 === "contests") {
     목록열기();
   }

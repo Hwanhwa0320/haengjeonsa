@@ -7,87 +7,122 @@
   <link rel="stylesheet" href="https://cdn.jsdelivr.net/gh/orioncactus/pretendard@v1.3.9/dist/web/static/pretendard.min.css">
   <link rel="stylesheet" href="css/common.css">
   <link rel="stylesheet" href="css/style.css">
+  <link rel="stylesheet" href="css/social.css">
+  <link rel="stylesheet" href="css/stories.css">
+  <link rel="stylesheet" href="css/posts.css">
 </head>
 <body>
   <!-- 로그인 정보가 확인되기 전에는 숨겨 둔다. 없으면 로그인 화면으로 돌아간다. -->
-  <div id="home" class="app" hidden>
-    <header class="topbar">
-      <div class="topbar-inner">
-        <div class="top-logo-link">
-          <img
-            class="top-logo home-logo"
-            src="images/logosquare.png"
-            alt="행정사"
-            onerror="this.hidden = true; this.nextElementSibling.hidden = false;"
-          >
-          <!-- 로고 파일이 없으면 이 글자를 보여 준다 -->
-          <p class="top-logo-text" hidden>행정<span>사</span></p>
-        </div>
-        <div class="topbar-user">
-          <span id="topbar-name" class="topbar-name"></span>
-          <button id="logout-button" class="ghost-button topbar-logout" type="button">로그아웃</button>
+  <div id="home" class="app social-app" data-social-view="home" hidden>
+    <svg class="social-symbols" width="0" height="0" aria-hidden="true">
+      <symbol id="social-icon-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></symbol>
+      <symbol id="social-icon-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/></symbol>
+      <symbol id="social-icon-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4 4"/></symbol>
+      <symbol id="social-icon-messages" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.6-.8L4 21l1.5-4.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 11.5h7"/></symbol>
+      <symbol id="social-icon-cart" viewBox="0 0 24 24"><path d="M3 3h2l2.2 12h11.4l2-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></symbol>
+      <symbol id="social-icon-notifications" viewBox="0 0 24 24"><path d="M18 8a6 6 0 0 0-12 0c0 7-3 7-3 9h18c0-2-3-2-3-9M10 21h4"/></symbol>
+      <symbol id="social-icon-logout" viewBox="0 0 24 24"><path d="M11 4H5v16h6m-1-8h11m-4-4 4 4-4 4"/></symbol>
+      <symbol id="social-icon-arrow" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6"/></symbol>
+    </svg>
+    <header class="topbar social-sidebar">
+      <div class="topbar-inner social-sidebar-inner">
+        <a class="social-brand" href="#home" aria-label="행정사 홈">
+          <img class="social-brand-logo" src="images/logosquare.png" alt="" width="122" height="42"
+            onerror="this.hidden = true; this.nextElementSibling.hidden = false;">
+          <span class="social-brand-name" aria-hidden="true" hidden>행정<span>사</span></span>
+        </a>
+        <nav class="social-nav" aria-label="주 메뉴">
+          <a class="social-nav-item" href="#profile" data-view="profile" aria-label="내 프로필" title="내 프로필">
+            <span class="social-nav-icon"><svg class="social-icon" aria-hidden="true"><use href="#social-icon-profile"/></svg></span>
+            <span class="social-nav-label">프로필</span>
+          </a>
+          <a class="social-nav-item" href="#home" data-view="home" aria-label="홈" title="홈" aria-current="page">
+            <span class="social-nav-icon"><svg class="social-icon" aria-hidden="true"><use href="#social-icon-home"/></svg></span>
+            <span class="social-nav-label">홈</span>
+          </a>
+          <a class="social-nav-item" href="#search" data-view="search" aria-label="공모전 검색" title="공모전 검색">
+            <span class="social-nav-icon"><svg class="social-icon" aria-hidden="true"><use href="#social-icon-search"/></svg></span>
+            <span class="social-nav-label">검색</span>
+          </a>
+          <a class="social-nav-item" href="#messages" data-view="messages" aria-label="메시지" title="메시지">
+            <span class="social-nav-icon"><svg class="social-icon" aria-hidden="true"><use href="#social-icon-messages"/></svg><span class="social-badge" data-message-count hidden></span></span>
+            <span class="social-nav-label">메시지</span>
+          </a>
+          <a class="social-nav-item" href="#cart" data-view="cart" aria-label="장바구니" title="장바구니">
+            <span class="social-nav-icon"><svg class="social-icon" aria-hidden="true"><use href="#social-icon-cart"/></svg><span class="social-badge" data-cart-count hidden></span></span>
+            <span class="social-nav-label">장바구니</span>
+          </a>
+          <a class="social-nav-item" href="#notifications" data-view="notifications" aria-label="알림" title="알림">
+            <span class="social-nav-icon"><svg class="social-icon" aria-hidden="true"><use href="#social-icon-notifications"/></svg><span class="social-badge" data-notification-count hidden></span></span>
+            <span class="social-nav-label">알림</span>
+          </a>
+        </nav>
+        <div class="topbar-user social-utilities">
+          <span id="topbar-name" class="topbar-name" hidden></span>
+          <button id="logout-button" class="social-nav-item" type="button" aria-label="로그아웃" title="로그아웃">
+            <svg class="social-icon" aria-hidden="true"><use href="#social-icon-logout"/></svg>
+            <span class="social-nav-label">로그아웃</span>
+          </button>
         </div>
       </div>
     </header>
 
-    <div class="workspace">
-      <div class="side-column">
-      <!-- 왼쪽: 내 정보. 학번과 생년월일은 보여 주지 않는다. -->
-      <aside class="profile-panel" aria-label="내 정보">
-        <div class="profile-top">
-          <div class="home-avatar" aria-hidden="true">
-            <svg viewBox="0 0 24 24">
-              <circle cx="12" cy="8" r="3.5"></circle>
-              <path d="M6 19.5c.6-3 2.8-4.8 6-4.8s5.4 1.8 6 4.8H6z"></path>
-            </svg>
+    <main class="social-workspace">
+      <section class="social-view" data-panel="home" aria-labelledby="home-title">
+        <header class="social-view-header">
+          <h1 id="home-title" tabindex="-1">홈</h1>
+        </header>
+        <section class="team-card" aria-labelledby="team-title">
+          <div class="social-card-header">
+            <h2 id="team-title">진행 중인 공모전</h2>
+            <a class="social-text-link" href="#search">공모전 찾기 <svg class="social-icon" aria-hidden="true"><use href="#social-icon-arrow"/></svg></a>
           </div>
-          <button id="temp-button" class="temp-button" type="button">
-            <span class="temp-label">협업 온도</span>
-            <span id="temp-value" class="temp-value">…℃</span>
-          </button>
-        </div>
-        <div class="profile-heading">
-          <p id="nickname" class="nickname"></p>
-          <button id="edit-profile" class="icon-button" type="button" aria-label="내 정보 수정">
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path>
-            </svg>
-          </button>
-        </div>
-        <p id="grade" class="profile-line"></p>
-        <a class="ghost-button profile-view-link" href="profile.html">내 프로필 보기</a>
-        <!-- 나중에 나의 강점을 넣을 빈 자리. 지금은 아무 글도 두지 않는다. -->
-        <div class="profile-extra"></div>
-      </aside>
-
-      <!-- 내가 찜한 학생만 보여 준다. 내용은 likes.js가 채운다. -->
-      <section class="like-card" aria-labelledby="like-title">
-        <h2 id="like-title">찜한 학생</h2>
-        <div id="like-list"></div>
+          <div id="team-list"></div>
+        </section>
+        <section id="home-feed" aria-labelledby="home-feed-title">
+          <h2 id="home-feed-title">학생회 소식</h2>
+        </section>
       </section>
 
-      <!-- 프로필 카드 아래 최근 대화. 내용은 chat.js가 채운다. -->
-      <section class="chat-card" aria-labelledby="chat-title">
-        <div class="chat-card-head">
-          <h2 id="chat-title">최신 채팅</h2>
-          <button id="new-chat" class="chat-new" type="button">+ 새 대화</button>
+      <section id="messages-panel" class="social-view" data-panel="messages" aria-labelledby="messages-title" hidden>
+        <header class="social-view-header">
+          <h1 id="messages-title" tabindex="-1">메시지</h1>
+        </header>
+        <div class="social-inbox">
+          <section class="chat-card" aria-labelledby="chat-title">
+            <div class="chat-card-head">
+              <h2 id="chat-title">대화 목록</h2>
+              <button id="new-chat" class="chat-new" type="button">+ 새 대화</button>
+            </div>
+            <div id="chat-preview"></div>
+          </section>
+          <div id="message-detail">
+            <div id="message-empty" class="social-message-empty" data-message-empty>
+              <svg class="social-icon" aria-hidden="true"><use href="#social-icon-messages"/></svg>
+              <p>대화를 선택하면 메시지를 볼 수 있어요.</p>
+            </div>
+          </div>
         </div>
-        <div id="chat-preview"></div>
-        <!-- Supabase에서는 화면에서 대화를 지우지 않는다. 시연 초기화 버튼은 숨긴다.
-        <button id="reset-chat" class="chat-reset" type="button">시연 대화 초기화</button>
-        -->
       </section>
 
-      <!-- 담아 둔 공모전과 확정된 팀. 내용은 home.js가 채운다. -->
-      <section class="team-card" aria-labelledby="team-title">
-        <h2 id="team-title">진행 중인 공모전</h2>
-        <div id="team-list"></div>
+      <section id="cart-view" class="social-view" data-panel="cart" aria-labelledby="cart-view-title" hidden>
+        <header class="social-view-header">
+          <h1 id="cart-view-title" tabindex="-1">장바구니</h1>
+        </header>
       </section>
-      </div>
 
-      <!-- 오른쪽: 공모전. 카드 내용은 data/contests.js에서 가져온다. -->
-      <section class="contest-panel" aria-labelledby="contest-title">
-        <h1 id="contest-title">공모전 · 비교과 공고</h1>
+      <section id="notifications-panel" class="social-view" data-panel="notifications" aria-labelledby="notifications-title" hidden>
+        <header class="social-view-header">
+          <h1 id="notifications-title" tabindex="-1">알림</h1>
+          <button id="notifications-read-all" class="ghost-button" type="button" hidden>모두 읽음</button>
+        </header>
+        <ul id="notification-list" class="social-notifications" role="list" aria-live="polite"></ul>
+      </section>
+
+      <section class="contest-panel social-view" data-panel="search" aria-labelledby="contest-title" hidden>
+        <header class="social-view-header">
+          <h1 id="contest-title" tabindex="-1">공모전 · 비교과 공고</h1>
+        </header>
         <div class="search-panel">
           <div class="search-field">
             <svg class="search-icon" viewBox="0 0 24 24" aria-hidden="true">
@@ -112,7 +147,43 @@
         </div>
         <div id="contest-grid" class="contest-grid"></div>
       </section>
-    </div>
+
+      <aside id="profile-sidebar" class="social-profile" aria-label="내 정보와 찜한 학생">
+        <header class="social-view-header social-profile-header">
+          <h1 id="profile-view-title" tabindex="-1">내 프로필</h1>
+        </header>
+        <section class="profile-panel" aria-label="내 프로필">
+          <div class="profile-top">
+            <div class="home-avatar" aria-hidden="true">
+              <svg viewBox="0 0 24 24">
+                <circle cx="12" cy="8" r="3.5"></circle>
+                <path d="M6 19.5c.6-3 2.8-4.8 6-4.8s5.4 1.8 6 4.8H6z"></path>
+              </svg>
+            </div>
+            <button id="temp-button" class="temp-button" type="button">
+              <span class="temp-label">협업 온도</span>
+              <span id="temp-value" class="temp-value">…℃</span>
+            </button>
+          </div>
+          <div class="profile-heading">
+            <p id="nickname" class="nickname"></p>
+            <button id="edit-profile" class="icon-button" type="button" aria-label="내 정보 수정">
+              <svg viewBox="0 0 24 24" aria-hidden="true">
+                <path d="M3 17.25V21h3.75L17.81 9.94l-3.75-3.75L3 17.25zM20.71 7.04a1 1 0 0 0 0-1.41l-2.34-2.34a1 1 0 0 0-1.41 0l-1.83 1.83 3.75 3.75 1.83-1.83z"></path>
+              </svg>
+            </button>
+          </div>
+          <p id="grade" class="profile-line"></p>
+          <a class="ghost-button profile-view-link" href="profile.html">내 프로필 보기</a>
+        </section>
+
+        <!-- 내가 찜한 학생만 보여 준다. 내용은 likes.js가 채운다. -->
+        <section class="like-card" aria-labelledby="like-title">
+          <h2 id="like-title">찜한 학생</h2>
+          <div id="like-list"></div>
+        </section>
+      </aside>
+    </main>
 
     <!-- 학생마다 한 번만. 확인 기록은 home.js가 학번별로 저장한다. -->
     <div id="ai-notice" class="ai-notice" hidden>
@@ -123,26 +194,6 @@
         <button id="ai-notice-ok" class="primary-button" type="button">확인했어요</button>
       </div>
     </div>
-
-    <!-- 휴대폰에서만 보이는 아래 메뉴. PC에서는 CSS로 숨긴다. -->
-    <nav class="home-tabs" aria-label="하단 메뉴">
-      <button class="home-tab is-on" type="button" data-tab="home" aria-current="page">
-        <span class="home-tab-icon" aria-hidden="true">🏠</span>
-        <span class="home-tab-label">홈</span>
-      </button>
-      <button class="home-tab" type="button" data-tab="likes">
-        <span class="home-tab-icon" aria-hidden="true">❤️</span>
-        <span class="home-tab-label">찜</span>
-      </button>
-      <button class="home-tab" type="button" data-tab="chats">
-        <span class="home-tab-icon" aria-hidden="true">💬<span id="tab-chat-dot" class="home-tab-dot" hidden></span></span>
-        <span class="home-tab-label">채팅</span>
-      </button>
-      <button class="home-tab" type="button" data-tab="mine">
-        <span class="home-tab-icon" aria-hidden="true">📋</span>
-        <span class="home-tab-label">내 활동</span>
-      </button>
-    </nav>
   </div>
 
   <!-- 공고 목록과 화면 채우기를 먼저 읽고, 마지막에 로그인 확인을 한다 -->
@@ -168,5 +219,9 @@
   <script src="js/help.js"></script>
   <script src="js/report-ui.js"></script>
   <script src="js/chat.js"></script>
+  <script src="js/social-shell.js"></script>
+  <script src="js/notifications.js"></script>
+  <script src="js/post-store.js"></script>
+  <script src="js/home-feed.js"></script>
 </body>
 </html>

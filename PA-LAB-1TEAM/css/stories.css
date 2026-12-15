@@ -1,0 +1,161 @@
+.team-stories-track {
+  display: flex;
+  gap: clamp(10px, 2vw, 20px);
+  overflow-x: auto;
+  overscroll-behavior-inline: contain;
+  padding: 6px 5px 10px;
+  scrollbar-width: thin;
+  scroll-behavior: smooth;
+}
+
+.team-story {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  flex: 0 0 clamp(82px, 22vw, 100px);
+  justify-items: center;
+  gap: 7px;
+  min-width: 0;
+  padding: 0;
+  border: 0;
+  border-radius: 12px;
+  background: transparent;
+  color: var(--social-ink, #172747);
+  font: inherit;
+  cursor: pointer;
+}
+
+.team-story-poster {
+  position: relative;
+  display: grid;
+  place-items: center;
+  width: min(100%, 82px);
+  aspect-ratio: 1;
+  overflow: hidden;
+  border: 3px solid transparent;
+  border-radius: 50%;
+  background: linear-gradient(#edf2fa, #edf2fa) padding-box,
+    linear-gradient(135deg, #eea044, #d76c58, #263d75) border-box;
+  color: var(--social-ink, #172747);
+  font-size: 24px;
+  font-weight: 700;
+}
+
+.team-story-poster img {
+  position: absolute;
+  inset: 3px;
+  width: calc(100% - 6px);
+  height: calc(100% - 6px);
+  border-radius: inherit;
+  object-fit: cover;
+}
+
+.team-story-name {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.4;
+}
+
+.team-story:hover .team-story-name {
+  color: var(--color-main, #315abe);
+}
+
+.team-stories-controls:not([hidden]) {
+  display: flex;
+  justify-content: flex-end;
+  gap: 6px;
+  margin-top: 6px;
+}
+
+.team-stories-controls button,
+.team-story-close {
+  display: grid;
+  place-items: center;
+  width: 36px;
+  height: 36px;
+  padding: 0;
+  border: 1px solid var(--social-line, #e3e8f0);
+  border-radius: 50%;
+  background: #fff;
+  color: var(--social-ink, #172747);
+  font: inherit;
+  font-size: 23px;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.team-stories-controls button:disabled {
+  opacity: 0.4;
+  cursor: default;
+}
+
+.team-story-dialog {
+  box-sizing: border-box;
+  width: min(520px, calc(100% - 32px));
+  max-height: calc(100% - 32px);
+  overflow: auto;
+  overscroll-behavior: contain;
+  padding: 0;
+  border: 1px solid var(--social-line, #e3e8f0);
+  border-radius: 20px;
+  box-shadow: 0 24px 70px rgb(23 39 71 / 26%);
+  color: var(--social-ink, #172747);
+}
+
+.team-story-dialog::backdrop {
+  background: rgb(13 24 46 / 55%);
+}
+
+.team-story-close {
+  position: absolute;
+  top: 16px;
+  right: 16px;
+}
+
+.team-story-content {
+  padding: 22px;
+}
+
+.team-story-dialog .team-contest-top {
+  padding-inline-end: 42px;
+}
+
+.team-story-dialog .team-contest-name {
+  margin: 0;
+  overflow-wrap: anywhere;
+  white-space: normal;
+}
+
+.team-story-error {
+  flex-basis: 100%;
+  margin: 0;
+  color: #a42621;
+  font-size: 13px;
+}
+
+.team-story-error:empty {
+  position: absolute;
+}
+
+@media (max-width: 560px) {
+  .team-story-dialog {
+    width: 100%;
+    max-width: 100%;
+    max-height: calc(100% - 32px);
+    margin: auto 0 0;
+    border-radius: 20px 20px 0 0;
+  }
+
+  .team-story-content {
+    padding: 22px 16px max(22px, env(safe-area-inset-bottom));
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .team-stories-track {
+    scroll-behavior: auto;
+  }
+}
