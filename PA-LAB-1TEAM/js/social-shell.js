@@ -15,6 +15,7 @@
     return link.dataset.view;
   }));
   const desktop = window.matchMedia("(min-width: 701px)");
+  const phone = window.matchMedia("(max-width: 700px)");
   const historyPositions = new Map();
   let currentView;
   let currentEntry;
@@ -189,5 +190,29 @@
   window.addEventListener("scroll", queueScrollSave, { passive: true });
   window.addEventListener("popstate", restoreView);
   window.addEventListener("hashchange", restoreView);
+
+  // 휴대폰 소식 탭에서만 진행 중인 공모전을 학생회 소식 위에 둔다.
+  // 컴퓨터에서는 오른쪽 프로필 아래에 그대로 둔다.
+  function placeTeamCard() {
+    const card = app.querySelector(".team-card");
+    const home = app.querySelector('[data-panel="home"]');
+    const feed = document.getElementById("home-feed");
+    const likes = app.querySelector("#profile-sidebar .like-card");
+    if (!card || !home || !feed || !likes) {
+      return;
+    }
+    if (phone.matches) {
+      if (card.parentElement !== home) {
+        home.insertBefore(card, feed);
+      }
+    } else if (card.nextElementSibling !== likes) {
+      likes.parentElement.insertBefore(card, likes);
+    }
+  }
+
+  placeTeamCard();
+  if (phone.addEventListener) {
+    phone.addEventListener("change", placeTeamCard);
+  }
   restoreView();
 }());
