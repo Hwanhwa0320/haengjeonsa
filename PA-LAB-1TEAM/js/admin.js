@@ -38,6 +38,11 @@ function 메뉴준비() {
     const 숨김 = 이벤트.target.closest(".admin-hide");
     const 수정 = 이벤트.target.closest(".admin-edit");
     const 삭제 = 이벤트.target.closest(".admin-delete");
+    const 누른버튼 = 숨김 || 수정 || 삭제;
+    if (누른버튼 && 누른버튼.dataset.basic === "1") {
+      기본공모전안내();
+      return;
+    }
     if (숨김 && !숨김.disabled) {
       숨김바꾸기(숨김);
       return;
@@ -209,18 +214,30 @@ function 목록행(항목, 지금) {
     행.appendChild(칸(항목.방식 === "관리자" ? "관리자 추가" : "기본 공모전"));
 
     const 동작칸 = document.createElement("td");
-    if (항목.방식 === "관리자") {
-      const 묶음 = document.createElement("div");
-      묶음.className = "admin-row-actions";
-      묶음.appendChild(동작버튼("수정", "admin-edit", 공모전.id));
-      const 숨김 = 동작버튼(공모전.숨김 ? "다시 보이기" : "숨기기", "admin-hide", 공모전.id);
-      숨김.dataset.hidden = 공모전.숨김 ? "1" : "0";
-      묶음.appendChild(숨김);
-      묶음.appendChild(동작버튼("삭제", "admin-delete", 공모전.id));
-      동작칸.appendChild(묶음);
+    const 묶음 = document.createElement("div");
+    묶음.className = "admin-row-actions";
+    const 수정 = 동작버튼("수정", "admin-edit", 공모전.id);
+    const 숨김 = 동작버튼(공모전.숨김 ? "다시 보이기" : "숨기기", "admin-hide", 공모전.id);
+    숨김.dataset.hidden = 공모전.숨김 ? "1" : "0";
+    const 삭제 = 동작버튼("삭제", "admin-delete", 공모전.id);
+    if (항목.방식 !== "관리자") {
+      수정.dataset.basic = "1";
+      숨김.dataset.basic = "1";
+      삭제.dataset.basic = "1";
     }
+    묶음.append(수정, 숨김, 삭제);
+    동작칸.appendChild(묶음);
     행.appendChild(동작칸);
     document.getElementById("contest-admin-rows").appendChild(행);
+}
+
+function 기본공모전안내() {
+  const 안내 = document.getElementById("contest-admin-message");
+  if (!안내) {
+    return;
+  }
+  안내.textContent = "기본 공모전은 여기서 수정하거나 숨기거나 지울 수 없어요.";
+  안내.hidden = false;
 }
 
 function 숨김바꾸기(버튼) {
