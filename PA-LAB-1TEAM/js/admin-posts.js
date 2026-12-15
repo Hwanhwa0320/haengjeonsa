@@ -92,7 +92,7 @@
       안내(목록상태, 게시물들.length ? "" : "등록된 게시물이 없어요.");
     } catch (오류) {
       안내(목록상태, PostStore.isMissingSetup(오류)
-        ? "Supabase에 홈 게시물 설치 SQL을 먼저 실행해 주세요."
+        ? "Supabase에 소식 게시물 설치 SQL을 먼저 실행해 주세요."
         : "게시물을 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
       다시읽기.hidden = false;
     } finally {
