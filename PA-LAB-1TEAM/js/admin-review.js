@@ -16,7 +16,6 @@ document.addEventListener("DOMContentLoaded", function () {
     return;
   }
   평가화면준비();
-  평가초기화준비();
 });
 
 function 평가화면준비() {
@@ -24,58 +23,6 @@ function 평가화면준비() {
   if (평가) {
     평가.addEventListener("click", 평가클릭);
   }
-}
-
-function 평가초기화준비() {
-  const 버튼 = document.getElementById("reset-reviews");
-  const 창 = document.getElementById("reset-reviews-ask");
-  const 안내 = document.getElementById("reset-reviews-message");
-  const 취소 = document.getElementById("reset-reviews-no");
-  const 확인 = document.getElementById("reset-reviews-yes");
-  if (!버튼 || !창 || !안내 || !취소 || !확인) {
-    return;
-  }
-  버튼.addEventListener("click", function () {
-    안내.hidden = true;
-    창.hidden = false;
-  });
-  취소.addEventListener("click", function () {
-    창.hidden = true;
-  });
-  확인.addEventListener("click", function () {
-    if (typeof 관리자함수 !== "function") {
-      안내.textContent = "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
-      안내.hidden = false;
-      return;
-    }
-    확인.disabled = true;
-    관리자함수("admin_reset_reviews", {}).then(function (값) {
-      if (!관리자값확인(값)) {
-        return;
-      }
-      if (값 !== "OK") {
-        안내.textContent = "초기화하지 못했어요. 다시 시도해 주세요.";
-        안내.hidden = false;
-        return;
-      }
-      창.hidden = true;
-      안내.textContent = "상호평가 기록을 지웠어요.";
-      안내.hidden = false;
-      평가목록 = [];
-      연평가 = "";
-      if (!document.getElementById("panel-reviews").hidden) {
-        평가목록그리기();
-      }
-    }).catch(function (오류) {
-      if (typeof 관리자아님오류 === "function" && 관리자아님오류(오류)) {
-        return;
-      }
-      안내.textContent = "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
-      안내.hidden = false;
-    }).then(function () {
-      확인.disabled = false;
-    });
-  });
 }
 
 function 평가목록새로고침() {
