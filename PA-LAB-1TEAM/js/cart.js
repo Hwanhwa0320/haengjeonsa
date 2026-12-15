@@ -250,7 +250,7 @@ function 패널준비() {
   취소확인.className = "cart-remove-ask";
   취소확인.hidden = true;
   const 취소글 = document.createElement("p");
-  취소글.textContent = "참가를 취소할까요? 홈의 진행 중인 공모전에서 빠져요.";
+  취소글.textContent = "참가를 취소할까요? 오른쪽 진행 중인 공모전에서 빠져요.";
   const 취소버튼줄 = document.createElement("div");
   취소버튼줄.className = "cart-remove-ask-actions";
   const 취소아니요 = document.createElement("button");
@@ -452,7 +452,7 @@ function 참가상태칸(공모전, 참가, 팀확정) {
     배지.textContent = "참여 완료";
     const 안내 = document.createElement("p");
     안내.className = "cart-done-hint";
-    안내.textContent = "상호평가는 홈 '진행 중인 공모전'에서 할 수 있어요";
+    안내.textContent = "상호평가는 오른쪽 '진행 중인 공모전'에서 할 수 있어요";
     묶음.append(배지, 안내);
     return 묶음;
   }
@@ -555,7 +555,7 @@ function 참가바꾸기(아이디, 참가, 버튼) {
     화면갱신();
     장바구니변경알림();
     if (참가) {
-      알림("참가했어요. 홈의 진행 중인 공모전에서 볼 수 있어요.");
+      알림("참가했어요. 오른쪽 진행 중인 공모전에서 볼 수 있어요.");
     }
     if (typeof 진행공모전그리기 === "function") {
       진행공모전그리기();

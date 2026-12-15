@@ -248,7 +248,10 @@ function AI고지남기기(학번) {
   localStorage.setItem(AI고지저장키, JSON.stringify(기록));
 }
 
-// 상태·구분·키워드 칩을 만들고, 검색과 초기화에 연결한다.
+// 열려 있는 필터 목록. 하나만 펼친다.
+const 필터목록들 = [];
+
+// 접수현황·교내·교외·분야 버튼을 만들고, 검색과 초기화에 연결한다.
 function 필터준비(공모전들) {
   const 줄 = document.getElementById("contest-filters");
   const 입력칸 = document.getElementById("program-search");
@@ -258,95 +261,177 @@ function 필터준비(공모전들) {
   }
 
   줄.append(
-    필터묶음("상태", ["전체", "접수 중", "접수 예정", "마감"], function (값) {
-      필터상태.상태 = 값;
-    }),
-    필터묶음("구분", ["전체", "교내", "교외"], function (값) {
-      필터상태.구분 = 값;
-    }),
-    키워드묶음(공모전들),
-    임박칩()
+    필터메뉴("접수현황", [
+      { 글: "전체", 값: "전체" },
+      { 글: "접수 중", 값: "접수 중" },
+      { 글: "접수 예정", 값: "접수 예정" },
+      { 글: "마감", 값: "마감" },
+      { 글: "마감 7일 이내", 값: "임박" }
+    ], false),
+    필터메뉴("교내·교외", [
+      { 글: "전체", 값: "전체" },
+      { 글: "교내", 값: "교내" },
+      { 글: "교외", 값: "교외" }
+    ], false),
+    분야메뉴(공모전들)
   );
 
   입력칸.addEventListener("input", 필터적용);
   if (초기화) {
     초기화.addEventListener("click", 필터초기화);
   }
+  if (!줄.dataset.bound) {
+    줄.dataset.bound = "1";
+    document.addEventListener("click", function (이벤트) {
+      if (!이벤트.target.closest("#contest-filters")) {
+        필터목록닫기();
+      }
+    });
+    document.addEventListener("keydown", function (이벤트) {
+      if (이벤트.key === "Escape") {
+        필터목록닫기();
+      }
+    });
+  }
   필터적용();
 }
 
-// 한 그룹에서는 하나만 고른다. 같은 칩을 다시 누르면 전체로 돌아간다.
-function 필터묶음(이름, 항목들, 고르기) {
-  const 묶음 = document.createElement("div");
-  묶음.className = "filter-group";
-  묶음.setAttribute("role", "group");
-  묶음.setAttribute("aria-label", 이름);
+// 버튼 하나를 누르면 그 목록만 스크롤로 연다.
+function 필터메뉴(이름, 항목들, 여러개) {
+  const 메뉴 = document.createElement("div");
+  메뉴.className = "filter-menu";
+  const 버튼 = document.createElement("button");
+  버튼.type = "button";
+  버튼.className = "filter-menu-button";
+  버튼.setAttribute("aria-expanded", "false");
+  버튼.setAttribute("aria-haspopup", "listbox");
+  const 목록 = document.createElement("div");
+  목록.className = "filter-sheet";
+  목록.hidden = true;
+  목록.setAttribute("role", "listbox");
+  목록.setAttribute("aria-label", 이름);
+  if (여러개) {
+    목록.setAttribute("aria-multiselectable", "true");
+  }
 
-  항목들.forEach(function (항목) {
-    const 칩 = 필터칩(항목, 항목 === "전체");
-    칩.addEventListener("click", function () {
-      const 다음 = 칩.getAttribute("aria-pressed") === "true" && 항목 !== "전체" ? "전체" : 항목;
-      묶음.querySelectorAll(".filter-chip").forEach(function (다른칩) {
-        다른칩.setAttribute("aria-pressed", 다른칩.textContent === 다음 ? "true" : "false");
-      });
-      고르기(다음);
-      필터적용();
+  function 골라짐(값) {
+    if (이름 === "접수현황") {
+      return 값 === "임박" ? 필터상태.임박 : !필터상태.임박 && 필터상태.상태 === 값;
+    }
+    if (이름 === "교내·교외") {
+      return 필터상태.구분 === 값;
+    }
+    if (값 === "전체") {
+      return 필터상태.키워드.length === 0;
+    }
+    return 필터상태.키워드.indexOf(값) !== -1;
+  }
+
+  function 버튼글() {
+    const 고른말 = 항목들.filter(function (항목) {
+      return 항목.값 !== "전체" && 골라짐(항목.값);
+    }).map(function (항목) {
+      return 항목.글;
     });
-    묶음.appendChild(칩);
+    if (고른말.length === 0) {
+      return 이름;
+    }
+    if (고른말.length === 1) {
+      return 이름 + " · " + 고른말[0];
+    }
+    return 이름 + " · " + 고른말.length;
+  }
+
+  function 고르기(값) {
+    if (이름 === "접수현황") {
+      if (값 === "임박") {
+        필터상태.임박 = true;
+        필터상태.상태 = "접수 중";
+      } else {
+        필터상태.임박 = false;
+        필터상태.상태 = 값;
+      }
+      return;
+    }
+    if (이름 === "교내·교외") {
+      필터상태.구분 = 값;
+      return;
+    }
+    if (값 === "전체") {
+      필터상태.키워드 = [];
+      return;
+    }
+    if (필터상태.키워드.indexOf(값) === -1) {
+      필터상태.키워드.push(값);
+    } else {
+      필터상태.키워드 = 필터상태.키워드.filter(function (고른말) {
+        return 고른말 !== 값;
+      });
+    }
+  }
+
+  function 그리기() {
+    버튼.textContent = 버튼글();
+    버튼.setAttribute("aria-pressed", 버튼글() === 이름 ? "false" : "true");
+    목록.textContent = "";
+    항목들.forEach(function (항목) {
+      const 칸 = document.createElement("button");
+      칸.type = "button";
+      칸.className = "filter-sheet-option";
+      칸.textContent = 항목.글;
+      칸.setAttribute("role", "option");
+      칸.setAttribute("aria-pressed", 골라짐(항목.값) ? "true" : "false");
+      칸.addEventListener("click", function (이벤트) {
+        // 목록을 다시 그리면 버튼이 사라져, 바깥 클릭으로 오인되지 않게 막는다.
+        이벤트.stopPropagation();
+        고르기(항목.값);
+        그리기();
+        필터적용();
+        if (!여러개 || 항목.값 === "전체") {
+          필터목록닫기();
+        }
+      });
+      목록.appendChild(칸);
+    });
+  }
+
+  버튼.addEventListener("click", function (이벤트) {
+    이벤트.stopPropagation();
+    const 열릴까 = 목록.hidden;
+    필터목록닫기();
+    if (열릴까) {
+      목록.hidden = false;
+      버튼.setAttribute("aria-expanded", "true");
+    }
   });
-  return 묶음;
+
+  그리기();
+  필터목록들.push({ 버튼: 버튼, 목록: 목록, 그리기: 그리기 });
+  메뉴.append(버튼, 목록);
+  return 메뉴;
 }
 
-// 공고에 들어 있는 키워드를 한 번씩만 칩으로 만든다. 여러 개 선택할 수 있다.
-function 키워드묶음(공모전들) {
-  const 묶음 = document.createElement("div");
-  묶음.className = "filter-group";
-  묶음.setAttribute("role", "group");
-  묶음.setAttribute("aria-label", "키워드");
-
+// 공고에 적힌 키워드를 한 번씩만 분야 목록에 넣는다. 여러 개 고를 수 있다.
+function 분야메뉴(공모전들) {
   const 본적 = {};
+  const 항목들 = [{ 글: "전체", 값: "전체" }];
   (공모전들 || []).forEach(function (공모전) {
     (공모전.키워드 || []).forEach(function (키워드) {
       if (본적[키워드]) {
         return;
       }
       본적[키워드] = true;
-      const 칩 = 필터칩(키워드, false);
-      칩.addEventListener("click", function () {
-        const 켜짐 = 칩.getAttribute("aria-pressed") !== "true";
-        칩.setAttribute("aria-pressed", 켜짐 ? "true" : "false");
-        if (켜짐) {
-          필터상태.키워드.push(키워드);
-        } else {
-          필터상태.키워드 = 필터상태.키워드.filter(function (고른말) {
-            return 고른말 !== 키워드;
-          });
-        }
-        필터적용();
-      });
-      묶음.appendChild(칩);
+      항목들.push({ 글: 키워드, 값: 키워드 });
     });
   });
-  return 묶음;
+  return 필터메뉴("분야", 항목들, true);
 }
 
-function 임박칩() {
-  const 칩 = 필터칩("마감 7일 이내", false);
-  칩.addEventListener("click", function () {
-    필터상태.임박 = !필터상태.임박;
-    칩.setAttribute("aria-pressed", 필터상태.임박 ? "true" : "false");
-    필터적용();
+function 필터목록닫기() {
+  필터목록들.forEach(function (항목) {
+    항목.목록.hidden = true;
+    항목.버튼.setAttribute("aria-expanded", "false");
   });
-  return 칩;
-}
-
-function 필터칩(글, 켜짐) {
-  const 칩 = document.createElement("button");
-  칩.type = "button";
-  칩.className = "filter-chip";
-  칩.textContent = 글;
-  칩.setAttribute("aria-pressed", 켜짐 ? "true" : "false");
-  return 칩;
 }
 
 function 필터초기화() {
@@ -358,10 +443,9 @@ function 필터초기화() {
   if (입력칸) {
     입력칸.value = "";
   }
-  document.querySelectorAll("#contest-filters .filter-chip").forEach(function (칩) {
-    const 그룹 = 칩.parentElement.getAttribute("aria-label");
-    const 기본 = (그룹 === "상태" || 그룹 === "구분") && 칩.textContent === "전체";
-    칩.setAttribute("aria-pressed", 기본 ? "true" : "false");
+  필터목록닫기();
+  필터목록들.forEach(function (항목) {
+    항목.그리기();
   });
   필터적용();
 }

@@ -27,7 +27,8 @@
 
   function resolveView(value) {
     const view = String(value || "").replace(/^#/, "").toLowerCase();
-    return aliases.get(view) || (views.has(view) ? view : "home");
+    // 주소에 화면이 없으면 검색을 먼저 연다. 소식은 #home 이다.
+    return aliases.get(view) || (views.has(view) ? view : "search");
   }
 
   function renderView(view) {

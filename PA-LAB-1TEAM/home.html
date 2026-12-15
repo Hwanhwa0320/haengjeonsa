@@ -13,10 +13,10 @@
 </head>
 <body>
   <!-- 로그인 정보가 확인되기 전에는 숨겨 둔다. 없으면 로그인 화면으로 돌아간다. -->
-  <div id="home" class="app social-app" data-social-view="home" hidden>
+  <div id="home" class="app social-app" data-social-view="search" hidden>
     <svg class="social-symbols" width="0" height="0" aria-hidden="true">
       <symbol id="social-icon-profile" viewBox="0 0 24 24"><circle cx="12" cy="8" r="3.5"/><path d="M5 20v-1a7 7 0 0 1 14 0v1"/></symbol>
-      <symbol id="social-icon-home" viewBox="0 0 24 24"><path d="m3 10 9-7 9 7v9a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2z"/><path d="M9 21v-7h6v7"/></symbol>
+      <symbol id="social-icon-home" viewBox="0 0 24 24"><path d="M6 4h9l3 3v13H6z"/><path d="M15 4v4h4M9 12h6M9 16h6"/></symbol>
       <symbol id="social-icon-search" viewBox="0 0 24 24"><circle cx="10.8" cy="10.8" r="6.3"/><path d="m16 16 4 4"/></symbol>
       <symbol id="social-icon-messages" viewBox="0 0 24 24"><path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5 9 9 0 0 1-3.6-.8L4 21l1.5-4.5A8.5 8.5 0 1 1 21 11.5Z"/><path d="M8.5 11.5h7"/></symbol>
       <symbol id="social-icon-cart" viewBox="0 0 24 24"><path d="M3 3h2l2.2 12h11.4l2-8H6"/><circle cx="9" cy="20" r="1"/><circle cx="17" cy="20" r="1"/></symbol>
@@ -26,7 +26,7 @@
     </svg>
     <header class="topbar social-sidebar">
       <div class="topbar-inner social-sidebar-inner">
-        <a class="social-brand" href="#home" aria-label="행정사 홈">
+        <a class="social-brand" href="#search" aria-label="행정사">
           <img class="social-brand-logo" src="images/logosquare.png" alt="" width="122" height="42"
             onerror="this.hidden = true; this.nextElementSibling.hidden = false;">
           <span class="social-brand-name" aria-hidden="true" hidden>행정<span>사</span></span>
@@ -36,13 +36,13 @@
             <span class="social-nav-icon"><svg class="social-icon" aria-hidden="true"><use href="#social-icon-profile"/></svg></span>
             <span class="social-nav-label">프로필</span>
           </a>
-          <a class="social-nav-item" href="#home" data-view="home" aria-label="홈" title="홈" aria-current="page">
-            <span class="social-nav-icon"><svg class="social-icon" aria-hidden="true"><use href="#social-icon-home"/></svg></span>
-            <span class="social-nav-label">홈</span>
-          </a>
-          <a class="social-nav-item" href="#search" data-view="search" aria-label="공모전 검색" title="공모전 검색">
+          <a class="social-nav-item" href="#search" data-view="search" aria-label="공모전 검색" title="공모전 검색" aria-current="page">
             <span class="social-nav-icon"><svg class="social-icon" aria-hidden="true"><use href="#social-icon-search"/></svg></span>
             <span class="social-nav-label">검색</span>
+          </a>
+          <a class="social-nav-item" href="#home" data-view="home" aria-label="소식" title="소식">
+            <span class="social-nav-icon"><svg class="social-icon" aria-hidden="true"><use href="#social-icon-home"/></svg></span>
+            <span class="social-nav-label">소식</span>
           </a>
           <a class="social-nav-item" href="#messages" data-view="messages" aria-label="메시지" title="메시지">
             <span class="social-nav-icon"><svg class="social-icon" aria-hidden="true"><use href="#social-icon-messages"/></svg><span class="social-badge" data-message-count hidden></span></span>
@@ -59,6 +59,11 @@
         </nav>
         <div class="topbar-user social-utilities">
           <span id="topbar-name" class="topbar-name" hidden></span>
+          <!-- 휴대폰에서만 보인다. 물음표와 나가기 사이에 두고, PC 왼쪽 메뉴의 알림은 그대로 둔다. -->
+          <a class="social-nav-item social-notify-top" href="#notifications" data-view="notifications" aria-label="알림" title="알림">
+            <span class="social-nav-icon"><svg class="social-icon" aria-hidden="true"><use href="#social-icon-notifications"/></svg><span class="social-badge" data-notification-count hidden></span></span>
+            <span class="social-nav-label">알림</span>
+          </a>
           <button id="logout-button" class="social-nav-item" type="button" aria-label="로그아웃" title="로그아웃">
             <svg class="social-icon" aria-hidden="true"><use href="#social-icon-logout"/></svg>
             <span class="social-nav-label">로그아웃</span>
@@ -68,17 +73,10 @@
     </header>
 
     <main class="social-workspace">
-      <section class="social-view" data-panel="home" aria-labelledby="home-title">
+      <section class="social-view" data-panel="home" aria-labelledby="home-title" hidden>
         <header class="social-view-header">
-          <h1 id="home-title" tabindex="-1">홈</h1>
+          <h1 id="home-title" tabindex="-1">소식</h1>
         </header>
-        <section class="team-card" aria-labelledby="team-title">
-          <div class="social-card-header">
-            <h2 id="team-title">진행 중인 공모전</h2>
-            <a class="social-text-link" href="#search">공모전 찾기 <svg class="social-icon" aria-hidden="true"><use href="#social-icon-arrow"/></svg></a>
-          </div>
-          <div id="team-list"></div>
-        </section>
         <section id="home-feed" aria-labelledby="home-feed-title">
           <h2 id="home-feed-title">학생회 소식</h2>
         </section>
@@ -119,7 +117,7 @@
         <ul id="notification-list" class="social-notifications" role="list" aria-live="polite"></ul>
       </section>
 
-      <section class="contest-panel social-view" data-panel="search" aria-labelledby="contest-title" hidden>
+      <section class="contest-panel social-view" data-panel="search" aria-labelledby="contest-title">
         <header class="social-view-header">
           <h1 id="contest-title" tabindex="-1">공모전 · 비교과 공고</h1>
         </header>
@@ -138,7 +136,7 @@
               autocomplete="off"
             >
           </div>
-          <!-- 상태, 교내·교외, 키워드, 마감 임박. 칩은 home.js가 채운다. -->
+          <!-- 접수현황, 교내·교외, 분야. 누르면 목록이 스크롤로 열린다. -->
           <div id="contest-filters" class="filter-row"></div>
         </div>
         <div id="empty-message" class="empty-message" hidden>
@@ -148,7 +146,7 @@
         <div id="contest-grid" class="contest-grid"></div>
       </section>
 
-      <aside id="profile-sidebar" class="social-profile" aria-label="내 정보와 찜한 학생">
+      <aside id="profile-sidebar" class="social-profile" aria-label="내 정보, 진행 중인 공모전, 찜한 학생">
         <header class="social-view-header social-profile-header">
           <h1 id="profile-view-title" tabindex="-1">내 프로필</h1>
         </header>
@@ -175,6 +173,15 @@
           </div>
           <p id="grade" class="profile-line"></p>
           <a class="ghost-button profile-view-link" href="profile.html">내 프로필 보기</a>
+        </section>
+
+        <!-- 참가 중인 공모전. 소식 탭이 아니라 오른쪽 프로필 아래에 두고, 탭을 바꿔도 그대로 둔다. -->
+        <section class="team-card" aria-labelledby="team-title">
+          <div class="social-card-header">
+            <h2 id="team-title">진행 중인 공모전</h2>
+            <a class="social-text-link" href="#search">공모전 찾기 <svg class="social-icon" aria-hidden="true"><use href="#social-icon-arrow"/></svg></a>
+          </div>
+          <div id="team-list"></div>
         </section>
 
         <!-- 내가 찜한 학생만 보여 준다. 내용은 likes.js가 채운다. -->
