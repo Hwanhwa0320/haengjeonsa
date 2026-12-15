@@ -15,6 +15,7 @@ document.addEventListener("DOMContentLoaded", function () {
   현재공개아이디 = 공개아이디확보(현재학생);
   document.getElementById("cancel-edit").addEventListener("click", 취소하기);
   document.getElementById("save-edit").addEventListener("click", 저장하기);
+  수정출발정리();
 
   if (!현재공개아이디) {
     불러오기실패보이기();
@@ -586,6 +587,7 @@ function 저장하기() {
   닉네임오류.hidden = true;
   const 버튼 = document.getElementById("save-edit");
   const 상태 = document.getElementById("save-status");
+  let 떠남 = false;
   버튼.disabled = true;
   if (상태) {
     상태.hidden = true;
@@ -638,10 +640,8 @@ function 저장하기() {
 
     return saveProfile(현재공개아이디, 프로필).then(function () {
       세션닉네임바꾸기(닉네임);
-      if (상태) {
-        상태.textContent = "저장했어요";
-        상태.hidden = false;
-      }
+      저장후이동();
+      떠남 = true;
     });
   }).catch(function () {
     if (상태) {
@@ -649,7 +649,9 @@ function 저장하기() {
       상태.hidden = false;
     }
   }).then(function () {
-    버튼.disabled = false;
+    if (!떠남) {
+      버튼.disabled = false;
+    }
   });
 }
 

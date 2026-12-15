@@ -38,6 +38,194 @@ function 메인화면채우기(학생) {
   공모전영역준비();
   AI고지준비(학생);
   수정화면연결();
+  프로필안내준비(학생);
+}
+
+// 같은 화면에서 안내 확인이 두 번 나가지 않게 한다.
+let 프로필안내확인함 = false;
+
+function 프로필안내준비(학생) {
+  if (프로필안내확인함 || !document.getElementById("home")) {
+    return;
+  }
+  if (!학생 || 학생.역할 === "관리자" || !프로필안내보여도되나()) {
+    return;
+  }
+  const 공개아이디 = typeof 공개아이디확보 === "function" ? 공개아이디확보(학생) : "";
+  if (!공개아이디 || typeof 프로필작성여부 !== "function" || typeof 프로필안내청구 !== "function") {
+    프로필안내오류보이기();
+    return;
+  }
+  프로필안내확인함 = true;
+  프로필작성여부(공개아이디).then(function (작성함) {
+    if (작성함 || !프로필안내같은학생(공개아이디) || !프로필안내보여도되나()) {
+      return;
+    }
+    return 프로필안내청구(공개아이디).then(function (처음) {
+      if (!처음 || !프로필안내같은학생(공개아이디) || !프로필안내보여도되나()) {
+        return;
+      }
+      프로필안내열기();
+    });
+  }).catch(function () {
+    프로필안내오류보이기();
+  });
+}
+
+function 프로필안내보여도되나() {
+  if (sessionStorage.getItem("privacyAgreed") !== "yes") {
+    return false;
+  }
+  const 방침 = document.getElementById("privacy-modal");
+  return !방침 || 방침.hidden;
+}
+
+function 프로필안내같은학생(공개아이디) {
+  const 학생 = typeof 로그인한학생가져오기 === "function" ? 로그인한학생가져오기() : null;
+  if (!학생 || 학생.역할 === "관리자") {
+    return false;
+  }
+  const 지금 = typeof 공개아이디확보 === "function" ? 공개아이디확보(학생) : "";
+  return 지금 === 공개아이디;
+}
+
+function 프로필안내오류보이기() {
+  const 자리 = document.querySelector('[data-panel="search"]') || document.querySelector(".profile-panel");
+  if (!자리) {
+    return;
+  }
+  let 안내 = document.getElementById("profile-intro-error");
+  if (!안내) {
+    안내 = document.createElement("p");
+    안내.id = "profile-intro-error";
+    안내.className = "profile-intro-error";
+    안내.setAttribute("role", "status");
+    const 헤더 = 자리.querySelector(".social-view-header");
+    if (헤더) {
+      헤더.insertAdjacentElement("afterend", 안내);
+    } else {
+      자리.insertBefore(안내, 자리.firstChild);
+    }
+  }
+  안내.textContent = "프로필 안내 정보를 불러오지 못했어요.";
+  안내.hidden = false;
+}
+
+function 프로필안내열기() {
+  let 창 = document.getElementById("profile-intro");
+  if (!창) {
+    창 = 프로필안내만들기();
+    document.body.appendChild(창);
+  }
+  창.hidden = false;
+  document.body.classList.add("profile-intro-open");
+  const 설정 = document.getElementById("profile-intro-setup");
+  if (설정) {
+    설정.focus();
+  }
+}
+
+function 프로필안내닫기() {
+  const 창 = document.getElementById("profile-intro");
+  if (창) {
+    창.hidden = true;
+  }
+  document.body.classList.remove("profile-intro-open");
+}
+
+function 프로필안내줄(글) {
+  const 줄 = document.createElement("p");
+  const 조각 = 글.split("\n");
+  조각.forEach(function (문장, 번호) {
+    if (번호 > 0) {
+      줄.appendChild(document.createElement("br"));
+    }
+    줄.appendChild(document.createTextNode(문장));
+  });
+  return 줄;
+}
+
+function 프로필안내항목(아이콘, 글) {
+  const 줄 = document.createElement("li");
+  const 표시 = document.createElement("span");
+  표시.className = "profile-intro-icon";
+  표시.setAttribute("aria-hidden", "true");
+  표시.textContent = 아이콘;
+  const 이름 = document.createElement("span");
+  이름.textContent = 글;
+  줄.append(표시, 이름);
+  return 줄;
+}
+
+function 프로필안내만들기() {
+  const 배경 = document.createElement("div");
+  배경.id = "profile-intro";
+  배경.className = "profile-intro";
+  배경.setAttribute("role", "dialog");
+  배경.setAttribute("aria-modal", "true");
+  배경.setAttribute("aria-labelledby", "profile-intro-title");
+
+  const 카드 = document.createElement("section");
+  카드.className = "profile-intro-card";
+
+  const 손 = document.createElement("p");
+  손.className = "profile-intro-wave";
+  손.setAttribute("aria-hidden", "true");
+  손.textContent = "👋";
+
+  const 제목 = document.createElement("h2");
+  제목.id = "profile-intro-title";
+  제목.textContent = "행정사에 오신 것을 환영해요!";
+
+  const 본문 = 프로필안내줄("나와 잘 맞는 팀원을 찾기 위해\n먼저 프로필을 설정해 볼까요?");
+  본문.className = "profile-intro-lead";
+
+  const 목록 = document.createElement("ul");
+  목록.className = "profile-intro-points";
+  목록.append(
+    프로필안내항목("💡", "나의 강점과 관심 분야"),
+    프로필안내항목("🕐", "함께 활동할 수 있는 시간대"),
+    프로필안내항목("🤝", "평소 선호하는 협업 스타일")
+  );
+
+  const 설명 = 프로필안내줄("프로필을 작성하면 AI가 나에게 어울리는\n팀원을 추천해 드려요.");
+  설명.className = "profile-intro-note";
+
+  const 버튼줄 = document.createElement("div");
+  버튼줄.className = "profile-intro-actions";
+
+  const 설정 = document.createElement("button");
+  설정.id = "profile-intro-setup";
+  설정.type = "button";
+  설정.className = "primary-button";
+  설정.textContent = "프로필 설정하기";
+  설정.addEventListener("click", 수정화면으로);
+
+  const 나중 = document.createElement("button");
+  나중.type = "button";
+  나중.className = "profile-intro-later";
+  나중.textContent = "나중에 하기";
+  나중.addEventListener("click", 프로필안내닫기);
+
+  버튼줄.append(설정, 나중);
+  카드.append(손, 제목, 본문, 목록, 설명, 버튼줄);
+  배경.appendChild(카드);
+
+  배경.addEventListener("click", function (이벤트) {
+    if (이벤트.target === 배경) {
+      이벤트.preventDefault();
+    }
+  });
+  document.addEventListener("keydown", function (이벤트) {
+    const 창 = document.getElementById("profile-intro");
+    if (!창 || 창.hidden || 이벤트.key !== "Escape") {
+      return;
+    }
+    이벤트.preventDefault();
+    프로필안내닫기();
+  });
+
+  return 배경;
 }
 
 function 홈아바타그리기(닉네임) {
@@ -698,13 +886,85 @@ function 이미지준비중칸() {
   return 안내;
 }
 
-// 연필 버튼을 누르면 내 정보 수정 화면으로 이동한다.
+// 연필 버튼과 프로필 안내의 설정 버튼이 같은 수정 화면으로 간다.
+const 프로필수정출발키 = "행정사_프로필수정출발";
+const 프로필저장안내키 = "행정사_프로필저장안내";
+
+function 수정출발기억() {
+  sessionStorage.setItem(프로필수정출발키, window.location.href);
+}
+
+function 수정화면으로() {
+  수정출발기억();
+  window.location.href = "profile-edit.html";
+}
+
+// 홈이나 내 프로필에서 들어온 주소만 저장 후 돌아갈 곳으로 인정한다.
+function 복귀로쓸주소(값) {
+  if (!값) {
+    return "";
+  }
+  let 주소;
+  try {
+    주소 = new URL(값, window.location.href);
+  } catch (오류) {
+    return "";
+  }
+  if (주소.origin !== window.location.origin) {
+    return "";
+  }
+  const 파일 = 주소.pathname.split("/").pop();
+  if (파일 !== "home.html" && 파일 !== "profile.html") {
+    return "";
+  }
+  return 주소.pathname + 주소.search + 주소.hash;
+}
+
+// 참조 주소에는 #이 빠지므로, 같은 화면이면 버튼이 기억한 주소(해시 포함)를 유지한다.
+function 수정출발정리() {
+  if (!document.referrer) {
+    return;
+  }
+  const 참조 = 복귀로쓸주소(document.referrer);
+  if (!참조) {
+    sessionStorage.removeItem(프로필수정출발키);
+    return;
+  }
+  const 이미 = 복귀로쓸주소(sessionStorage.getItem(프로필수정출발키) || "");
+  if (이미 && 이미.split("#")[0] === 참조.split("#")[0]) {
+    return;
+  }
+  sessionStorage.setItem(프로필수정출발키, 참조);
+}
+
+// 탭은 닫지 않는다. 이전 화면을 새로 열어 방금 저장한 내용을 서버에서 다시 읽게 한다.
+function 저장후이동() {
+  const 출발 = sessionStorage.getItem(프로필수정출발키);
+  sessionStorage.removeItem(프로필수정출발키);
+  sessionStorage.setItem(프로필저장안내키, "1");
+  window.location.href = 복귀로쓸주소(출발) || "home.html";
+}
+
 function 수정화면연결() {
   const 버튼 = document.getElementById("edit-profile");
   if (!버튼) return;
-  버튼.addEventListener("click", function () {
-    window.location.href = "profile-edit.html";
-  });
+  버튼.addEventListener("click", 수정화면으로);
+}
+
+// 저장 후 돌아온 화면에만 잠깐 보여 준다. 읽고 바로 지워서 새로고침에는 다시 안 뜬다.
+function 프로필저장안내보이기() {
+  if (sessionStorage.getItem(프로필저장안내키) !== "1") {
+    return;
+  }
+  sessionStorage.removeItem(프로필저장안내키);
+  const 토스트 = document.createElement("p");
+  토스트.className = "profile-save-toast";
+  토스트.setAttribute("role", "status");
+  토스트.textContent = "프로필이 저장되었어요.";
+  document.body.appendChild(토스트);
+  window.setTimeout(function () {
+    토스트.hidden = true;
+  }, 2000);
 }
 
 let 진행번호 = 0;

@@ -6,6 +6,13 @@ document.addEventListener("DOMContentLoaded", function () {
   if (!학생화면지키기()) {
     return;
   }
+  if (typeof 프로필저장안내보이기 === "function") {
+    프로필저장안내보이기();
+  }
+  const 수정링크 = document.getElementById("profile-edit-link");
+  if (수정링크 && typeof 수정출발기억 === "function") {
+    수정링크.addEventListener("click", 수정출발기억);
+  }
   const 나 = 로그인한학생가져오기();
 
   const 화면 = document.getElementById("profile-page");

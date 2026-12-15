@@ -302,6 +302,9 @@ function 홈화면준비() {
   if (typeof 메인화면채우기 === "function") {
     메인화면채우기(학생);
   }
+  if (typeof 프로필저장안내보이기 === "function") {
+    프로필저장안내보이기();
+  }
 
   document.getElementById("home").hidden = false;
 }

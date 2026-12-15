@@ -148,6 +148,89 @@ async function getProfile(userId) {
   return 프로필;
 }
 
+// 안내창용. 학생이 직접 적은 항목만 본다.
+// 닉네임, 공개 아이디, 온도 공개(showTemp) 같은 기본값은 작성으로 치지 않는다.
+// 행이 없으면 아직 저장하지 않은 학생이다. 연결이 끊기면 미작성으로 보지 않고 오류를 던진다.
+const 프로필작성항목 = [
+  "소개",
+  "강점",
+  "성격",
+  "요일",
+  "시간",
+  "활동방식",
+  "연락수단",
+  "연락스타일",
+  "AI",
+  "관심분야",
+  "활동목적"
+];
+
+function 안내값비었나(값) {
+  if (값 == null) {
+    return true;
+  }
+  if (typeof 값 === "string") {
+    return 값.trim() === "";
+  }
+  if (Array.isArray(값)) {
+    return 값.every(안내값비었나);
+  }
+  if (typeof 값 === "object") {
+    const 키들 = Object.keys(값);
+    if (키들.length === 0) {
+      return true;
+    }
+    return 키들.every(function (키) {
+      return 안내값비었나(값[키]);
+    });
+  }
+  return false;
+}
+
+// true면 강점·소개 등을 이미 적어 둔 학생이다.
+async function 프로필작성여부(userId) {
+  if (!userId) {
+    throw new Error(프로필연결문구);
+  }
+  const 결과 = await 프로필클라이언트()
+    .from("profiles")
+    .select("user_id, data")
+    .eq("user_id", userId)
+    .maybeSingle();
+  if (결과.error) {
+    if (없는줄인가(결과.error)) {
+      return false;
+    }
+    throw 결과.error;
+  }
+  if (!결과.data) {
+    return false;
+  }
+  const 데이터 = 결과.data.data;
+  if (데이터 == null) {
+    return false;
+  }
+  if (typeof 데이터 !== "object" || Array.isArray(데이터)) {
+    throw new Error(프로필연결문구);
+  }
+  return 프로필작성항목.some(function (키) {
+    return !안내값비었나(데이터[키]);
+  });
+}
+
+// 최초 안내 기록. true면 이번에 처음 보여 주면 된다.
+// 미작성인 학생에게, 안내창을 띄우기 직전에만 호출한다.
+async function 프로필안내청구(userId) {
+  if (!userId) {
+    throw new Error(프로필연결문구);
+  }
+  const 결과 = await 프로필클라이언트().rpc("claim_profile_intro", { p_user: userId });
+  if (결과.error || typeof 결과.data !== "boolean") {
+    throw 결과.error || new Error(프로필연결문구);
+  }
+  return 결과.data;
+}
+
 // 협업 온도. 계산은 이미 있는 get_temperature가 한다.
 // 평가가 없으면 서버가 36.5를 준다. 연결이 실패하면 숫자를 만들지 않는다.
 async function getTemperature(userId) {
