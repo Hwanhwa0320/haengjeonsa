@@ -1,5 +1,5 @@
 // 관리자 화면.
-// 공모전을 추가·수정·삭제하고, 신고 처리는 admin-report.js가 맡는다.
+// 공모전을 추가·수정·삭제한다.
 // 학생의 학번과 생년월일은 화면에 넣지 않는다.
 
 let 고른구분 = "";
@@ -85,6 +85,9 @@ function 메뉴준비() {
 }
 
 function 메뉴전환(이름) {
+  if (이름 === "reports" || 이름 === "bans") {
+    이름 = "contests";
+  }
   document.querySelectorAll(".admin-nav-button[data-panel]").forEach(function (버튼) {
     if (버튼.dataset.panel === 이름) {
       버튼.setAttribute("aria-current", "page");
@@ -93,7 +96,6 @@ function 메뉴전환(이름) {
     }
   });
   document.getElementById("panel-contests").hidden = 이름 !== "contests";
-  document.getElementById("panel-reports").hidden = 이름 !== "reports";
   const 평가칸 = document.getElementById("panel-reviews");
   if (평가칸) {
     평가칸.hidden = 이름 !== "reviews";
@@ -107,9 +109,6 @@ function 메뉴전환(이름) {
   }
   if (이름 === "contests") {
     목록열기();
-  }
-  if (이름 === "reports" && typeof 신고관리새로고침 === "function") {
-    신고관리새로고침();
   }
   if (이름 === "reviews" && typeof 평가목록새로고침 === "function") {
     평가목록새로고침();

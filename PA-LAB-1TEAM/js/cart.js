@@ -803,25 +803,24 @@ function 담은학생열기(공모전) {
     패널.hidden = false;
   }
   const 공모전아이디 = 공모전.id;
-  const 정지일 = typeof 정지아이디받기 === "function" ? 정지아이디받기() : Promise.resolve([]);
   const 확정일 = typeof 공모전확정아이디 === "function" ? 공모전확정아이디(공모전아이디) : Promise.resolve([]);
+  const 차단일 = typeof getBlockedIds === "function"
+    ? getBlockedIds(내장바구니아이디)
+    : Promise.reject(new Error("정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."));
   Promise.all([
     getStudentsByContest(공모전아이디, 내장바구니아이디),
-    정지일,
-    확정일
+    확정일,
+    차단일
   ]).then(function (결과) {
     if (!담은공모전 || 담은공모전.id !== 공모전아이디) {
       return;
     }
-    const 정지 = {};
-    (결과[1] || []).forEach(function (아이디) {
-      정지[아이디] = true;
-    });
+    const 차단 = 결과[2];
     const 아이디들 = (결과[0] || []).filter(function (아이디) {
-      return 아이디 && !정지[아이디];
+      return 아이디 && 차단 && !차단.has(아이디);
     });
     담은확정 = {};
-    (결과[2] || []).forEach(function (아이디) {
+    (결과[1] || []).forEach(function (아이디) {
       담은확정[아이디] = true;
     });
     if (!아이디들.length || typeof getProfiles !== "function") {
@@ -842,7 +841,22 @@ function 담은학생열기(공모전) {
     if (!담은공모전 || 담은공모전.id !== 공모전아이디) {
       return;
     }
+    담은목록 = [];
     담은학생안내("정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+    const 목록 = document.getElementById("saver-list");
+    if (!목록) {
+      return;
+    }
+    const 다시 = document.createElement("button");
+    다시.type = "button";
+    다시.className = "ghost-button block-retry";
+    다시.textContent = "다시 시도";
+    다시.addEventListener("click", function () {
+      if (담은공모전) {
+        담은학생열기(담은공모전);
+      }
+    });
+    목록.appendChild(다시);
   });
 }
 
@@ -876,15 +890,15 @@ function 담은학생그리기() {
   if (!목록칸) {
     return;
   }
-  if (수) {
-    수.textContent = 담은목록.length + "명이 담았어요";
-  }
   const 보일목록 = 담은목록.filter(function (항목) {
     if (!참여만보기) {
       return true;
     }
     return 항목.profile && 항목.profile.참여상태 === "팀원 모집 참여 가능";
   });
+  if (수) {
+    수.textContent = 보일목록.length + "명이 담았어요";
+  }
   목록칸.textContent = "";
   if (!담은목록.length) {
     const 글 = document.createElement("p");

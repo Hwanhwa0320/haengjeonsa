@@ -118,30 +118,20 @@ function 로그인시도(학번, 비밀번호) {
   if (버튼) {
     버튼.disabled = true;
   }
-  const 확인 = typeof 정지확인 === "function" ? 정지확인(학생.공개아이디) : Promise.reject(new Error("확인 불가"));
-  확인.then(function (정지) {
-    if (정지 && 정지.suspended) {
-      로그인오류보여주기(정지안내문(정지.until_date));
-      return;
-    }
-    // 생년월일은 비밀번호이므로 저장하지 않는다.
-    // 메인 화면에 필요한 닉네임·학년과, 누구인지 구분할 학번·이름, 역할만 남긴다.
-    sessionStorage.setItem(로그인저장키, JSON.stringify({
-      역할: "학생",
-      학번: 학생.학번,
-      이름: 학생.이름,
-      학년: 학생.학년,
-      닉네임: 학생.닉네임
-    }));
-    // 동의 기록은 저장하지 않는다. 이 탭에서 안내창만 띄운다.
-    처리방침보여주기();
-  }).catch(function () {
-    로그인오류보여주기("로그인 확인 중 문제가 생겼어요. 잠시 후 다시 시도해 주세요.");
-  }).then(function () {
-    if (버튼 && !처리방침열림) {
-      버튼.disabled = false;
-    }
-  });
+  // 생년월일은 비밀번호이므로 저장하지 않는다.
+  // 메인 화면에 필요한 닉네임·학년과, 누구인지 구분할 학번·이름, 역할만 남긴다.
+  sessionStorage.setItem(로그인저장키, JSON.stringify({
+    역할: "학생",
+    학번: 학생.학번,
+    이름: 학생.이름,
+    학년: 학생.학년,
+    닉네임: 학생.닉네임
+  }));
+  // 동의 기록은 저장하지 않는다. 이 탭에서 안내창만 띄운다.
+  처리방침보여주기();
+  if (버튼 && !처리방침열림) {
+    버튼.disabled = false;
+  }
 }
 
 function 관리자로그인시도(아이디, 비밀번호) {
@@ -332,6 +322,9 @@ function 상단바준비() {
   }
 
   로그아웃.addEventListener("click", function () {
+    if (typeof 차단캐시비우기 === "function") {
+      차단캐시비우기();
+    }
     sessionStorage.removeItem(로그인저장키);
     if (typeof adminLogout === "function") {
       adminLogout();

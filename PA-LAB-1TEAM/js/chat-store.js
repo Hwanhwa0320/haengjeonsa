@@ -120,10 +120,39 @@ async function 멤버보장(방아이디, 아이디들) {
   }
 }
 
+function 대화시작막힘오류() {
+  const 오류 = new Error("현재 대화를 시작할 수 없어요.");
+  오류.code = "CHAT_BLOCKED";
+  return 오류;
+}
+
+function 차단조회실패오류() {
+  const 오류 = new Error(typeof 차단조회문구 === "string" ? 차단조회문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+  오류.code = "BLOCK_LOOKUP";
+  return 오류;
+}
+
+// 방을 만들거나 멤버를 넣기 전에 양쪽 차단을 확인한다.
+async function 대화전차단확인(myId, otherId) {
+  if (typeof isBlockedBetween !== "function") {
+    throw 차단조회실패오류();
+  }
+  let 막힘 = false;
+  try {
+    막힘 = await isBlockedBetween(myId, otherId);
+  } catch (오류) {
+    throw 차단조회실패오류();
+  }
+  if (막힘) {
+    throw 대화시작막힘오류();
+  }
+}
+
 async function getOrCreateDmRoom(myId, otherId) {
   if (!myId || !otherId || myId === otherId) {
     throw new Error("대화 상대가 없어요");
   }
+  await 대화전차단확인(myId, otherId);
   const 키 = 디엠키(myId, otherId);
   let 방 = await 디엠방찾기(키);
   if (!방) {
@@ -137,6 +166,9 @@ async function getOrCreateDmRoom(myId, otherId) {
       .select("id, type, title, contest_id, dm_key, created_by, created_at")
       .single();
     if (결과.error) {
+      if (차단서버코드(결과.error) === "USER_BLOCKED") {
+        throw 대화시작막힘오류();
+      }
       if (!중복오류인가(결과.error)) {
         throw 결과.error;
       }
@@ -148,7 +180,14 @@ async function getOrCreateDmRoom(myId, otherId) {
   if (!방) {
     throw new Error("대화방을 열지 못했어요");
   }
-  await 멤버보장(방.id, [myId, otherId]);
+  try {
+    await 멤버보장(방.id, [myId, otherId]);
+  } catch (오류) {
+    if (차단서버코드(오류) === "USER_BLOCKED") {
+      throw 대화시작막힘오류();
+    }
+    throw 오류;
+  }
   return 방;
 }
 
@@ -229,8 +268,28 @@ async function listMyRooms(myId) {
     }
   });
 
-  // 1:1은 일반 메시지가 있어야 목록에 남긴다. 단톡방은 그대로 보여 준다. 방은 지우지 않는다.
+  let 막힌목록;
+  try {
+    if (typeof getBlockedIds !== "function") {
+      throw 차단조회실패오류();
+    }
+    막힌목록 = await getBlockedIds(myId, true);
+  } catch (오류) {
+    if (오류 && 오류.code === "BLOCK_LOOKUP") {
+      throw 오류;
+    }
+    throw 차단조회실패오류();
+  }
+  if (!막힌목록 || typeof 막힌목록.has !== "function") {
+    throw 차단조회실패오류();
+  }
+
+  // 1:1은 일반 메시지가 있어야 목록에 남긴다. 차단된 1:1은 메시지가 있어도 숨긴다.
+  // 단톡방은 그대로 보여 준다. 방과 메시지는 지우지 않는다.
   return (방결과.data || []).filter(function (방) {
+    if (방.type === "dm" && 막힌목록.has(상대아이디[방.id] || "")) {
+      return false;
+    }
     return 방.type !== "dm" || 글있음[방.id];
   }).map(function (방) {
     const 상대 = 상대아이디[방.id] || "";
@@ -553,10 +612,20 @@ async function 매칭누르기(나, 상대, 공모전아이디, 최대인원, �
     p_room: 방아이디
   });
   if (결과.error) {
+    const 서버코드 = typeof 차단서버코드 === "function" ? 차단서버코드(결과.error) : "";
+    if (서버코드 === "USER_BLOCKED" || 서버코드 === "TEAM_MEMBER_BLOCKED") {
+      return 서버코드;
+    }
     throw 결과.error;
   }
   const 값 = 결과.data;
   if (typeof 값 === "string") {
+    if (값.indexOf("TEAM_MEMBER_BLOCKED") !== -1) {
+      return "TEAM_MEMBER_BLOCKED";
+    }
+    if (값.indexOf("USER_BLOCKED") !== -1) {
+      return "USER_BLOCKED";
+    }
     return 값;
   }
   if (값 && typeof 값.result === "string") {

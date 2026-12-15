@@ -34,7 +34,6 @@
       <nav class="admin-nav" aria-label="관리자 메뉴">
         <button class="admin-nav-button" type="button" data-panel="contests" aria-current="page">공모전 관리</button>
         <button class="admin-nav-button" type="button" data-panel="posts">소식 게시물 관리</button>
-        <button class="admin-nav-button" type="button" data-panel="reports">신고 관리</button>
         <button class="admin-nav-button" type="button" data-panel="reviews">상호평가 기록 관리</button>
       </nav>
 
@@ -206,114 +205,6 @@
           </div>
         </section>
 
-        <section id="panel-reports" hidden>
-          <div class="admin-toolbar">
-            <h1 class="admin-title">신고 관리</h1>
-          </div>
-          <div class="admin-nav report-tabs" role="tablist" aria-label="신고 관리 탭">
-            <button class="admin-nav-button" type="button" data-report-tab="list" aria-current="page">신고 목록</button>
-            <button class="admin-nav-button" type="button" data-report-tab="bans">정지된 학생</button>
-          </div>
-
-          <div id="report-list-view">
-            <div class="choice-row report-filters" role="group" aria-label="처리 상태">
-              <button class="filter-chip" type="button" data-report-filter="접수" aria-pressed="true">접수</button>
-              <button class="filter-chip" type="button" data-report-filter="처리 완료" aria-pressed="false">처리 완료</button>
-              <button class="filter-chip" type="button" data-report-filter="반려" aria-pressed="false">반려</button>
-            </div>
-            <p id="report-load-error" class="message" hidden></p>
-            <p id="report-empty" class="empty-message" hidden>해당하는 신고가 없어요</p>
-            <div class="admin-table-wrap">
-              <table class="admin-table">
-                <thead>
-                  <tr>
-                    <th>접수 시각</th>
-                    <th>신고한 학생</th>
-                    <th>신고당한 학생</th>
-                    <th>사유</th>
-                    <th>내용</th>
-                    <th>상태</th>
-                  </tr>
-                </thead>
-                <tbody id="report-rows"></tbody>
-              </table>
-            </div>
-          </div>
-
-          <div id="report-detail-view" class="report-detail" hidden>
-            <button id="report-back" class="ghost-button" type="button">목록으로</button>
-            <dl class="info-table">
-              <div class="info-row"><dt>신고한 학생</dt><dd id="report-who"></dd></div>
-              <div class="info-row"><dt>신고당한 학생</dt><dd id="report-target"></dd></div>
-              <div class="info-row"><dt>사유</dt><dd id="report-reason"></dd></div>
-              <div class="info-row"><dt>설명</dt><dd id="report-text"></dd></div>
-              <div class="info-row"><dt>접수 시각</dt><dd id="report-time"></dd></div>
-              <div class="info-row"><dt>처리 상태</dt><dd id="report-status"></dd></div>
-            </dl>
-            <div class="field">
-              <label for="report-note">관리자 메모</label>
-              <textarea id="report-note" rows="3" maxlength="500"></textarea>
-            </div>
-            <div class="choice-row" role="group" aria-label="상태 바꾸기">
-              <button id="report-status-open" class="filter-chip" type="button">접수</button>
-              <button id="report-status-done" class="filter-chip" type="button">처리 완료</button>
-              <button id="report-status-no" class="filter-chip" type="button">반려</button>
-            </div>
-            <p id="report-save-message" class="message" hidden></p>
-            <h2 class="admin-section-title">이 학생이 받은 다른 신고</h2>
-            <ul id="report-others" class="detail-list"></ul>
-            <div id="report-actions" class="report-actions">
-              <button id="report-ban" class="primary-button" type="button">이용 정지</button>
-            </div>
-            <div id="ban-dialog" class="contest-duplicate" hidden>
-              <p id="ban-dialog-title"></p>
-              <div class="field">
-                <label for="ban-reason">정지 사유</label>
-                <textarea id="ban-reason" rows="3" maxlength="200"></textarea>
-                <p id="ban-error" class="field-error" hidden></p>
-              </div>
-              <div class="field">
-                <span id="ban-label">기간</span>
-                <div class="choice-row" role="radiogroup" aria-labelledby="ban-label">
-                  <button class="filter-chip" type="button" data-ban-days="7일" aria-pressed="false">7일</button>
-                  <button class="filter-chip" type="button" data-ban-days="30일" aria-pressed="false">30일</button>
-                  <button class="filter-chip" type="button" data-ban-days="기한 없음" aria-pressed="false">기한 없음</button>
-                </div>
-              </div>
-              <div class="admin-form-actions">
-                <button id="ban-dialog-no" class="ghost-button" type="button">취소</button>
-                <button id="ban-dialog-yes" class="primary-button" type="button">정지하기</button>
-              </div>
-            </div>
-          </div>
-
-          <div id="report-ban-view" hidden>
-            <p id="ban-load-error" class="message" hidden></p>
-            <div id="ban-confirm" class="contest-duplicate" hidden>
-              <p id="ban-confirm-text"></p>
-              <div class="admin-form-actions">
-                <button id="ban-confirm-no" class="ghost-button" type="button">취소</button>
-                <button id="ban-confirm-yes" class="primary-button" type="button">해제</button>
-              </div>
-            </div>
-            <p id="ban-empty" class="empty-message" hidden>정지된 학생이 없어요</p>
-            <div class="admin-table-wrap">
-              <table class="admin-table">
-                <thead>
-                  <tr>
-                    <th>닉네임</th>
-                    <th>공개아이디</th>
-                    <th>정지 사유</th>
-                    <th>기한</th>
-                    <th></th>
-                  </tr>
-                </thead>
-                <tbody id="ban-rows"></tbody>
-              </table>
-            </div>
-          </div>
-        </section>
-
         <section id="panel-reviews" hidden>
           <div class="admin-toolbar">
             <h1 class="admin-title">상호평가 기록 관리</h1>
@@ -374,11 +265,9 @@
   <script src="data/carts.js"></script>
   <script src="js/profile-store.js"></script>
   <script src="js/cart-store.js"></script>
-  <script src="js/report-store.js"></script>
   <script src="js/home.js"></script>
   <script src="js/login.js"></script>
   <script src="js/admin.js"></script>
-  <script src="js/admin-report.js"></script>
   <script src="js/admin-review.js"></script>
   <script src="js/admin-posts.js"></script>
 </body>

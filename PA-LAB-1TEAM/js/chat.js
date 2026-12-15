@@ -23,6 +23,8 @@ let 대화열기번호 = 0;
 let 고른매칭공모전 = "";
 let 매칭요청들 = [];
 let 매칭누름중 = false;
+let 차단확인타이머 = 0;
+let 차단확인중 = false;
 
 document.addEventListener("DOMContentLoaded", function () {
   if (!document.getElementById("chat-preview")) {
@@ -37,13 +39,6 @@ document.addEventListener("DOMContentLoaded", function () {
     return;
   }
 
-  if (typeof 정지아이디받기 === "function") {
-    정지아이디받기().then(function () {
-      채팅목록그리기();
-    }).catch(function () {
-      // 정지 목록을 못 받아도 이미 열린 대화는 그대로 둔다.
-    });
-  }
   대화창준비();
   대화검색준비();
   매칭창준비();
@@ -81,19 +76,18 @@ document.addEventListener("DOMContentLoaded", function () {
     if (document.visibilityState === "visible") {
       대화읽음저장(열린방아이디, 내아이디);
       채팅목록그리기();
+      열린방차단다시받기();
     }
   });
-
-  // 정지가 바뀌면 목록과 열린 대화의 보내기 가능 여부만 다시 맞춘다.
-  window.addEventListener("storage", function (이벤트) {
-    if (이벤트.key !== "행정사_정지") {
+  window.addEventListener("social:blockchange", function (이벤트) {
+    const 상세 = 이벤트.detail || {};
+    if (상세.blocked && 열린방종류 === "dm" && 상세.targetId && 상세.targetId === 열린상대아이디) {
+      이용불가방닫기("현재 이용할 수 없는 채팅방이에요.");
       return;
     }
     채팅목록그리기();
-    if (열린방아이디) {
-      대화머리그리기();
-    }
   });
+
 });
 
 function 내공개아이디(학생) {
@@ -141,10 +135,6 @@ function 상대닉네임(공개아이디) {
   return 원본.닉네임 || 사람.닉네임 || "학생";
 }
 
-function 정지된상대인가(공개아이디) {
-  return !!(공개아이디 && typeof 정지중인가 === "function" && 정지중인가(공개아이디));
-}
-
 function 매칭안내인가(페이로드) {
   const 행 = 페이로드 && 페이로드.new;
   if (!행) {
@@ -165,6 +155,27 @@ function 구독모두끄기() {
   방구독끄기 = function () {};
   목록구독끄기();
   목록구독끄기 = function () {};
+  차단확인타이머정리();
+}
+
+function 차단확인타이머정리() {
+  if (차단확인타이머) {
+    window.clearInterval(차단확인타이머);
+    차단확인타이머 = 0;
+  }
+}
+
+function 차단확인타이머시작() {
+  차단확인타이머정리();
+  if (열린방종류 !== "dm" || !열린상대아이디 || !열린방아이디) {
+    return;
+  }
+  차단확인타이머 = window.setInterval(function () {
+    if (document.visibilityState !== "visible") {
+      return;
+    }
+    열린방차단다시받기();
+  }, 15000);
 }
 
 function 팀변경알리기() {
@@ -224,9 +235,7 @@ function 채팅목록그리기() {
     if (번호 !== 목록번호 || !칸) {
       return;
     }
-    대화목록 = (목록 || []).filter(function (방) {
-      return !정지된상대인가(방.otherId);
-    });
+    대화목록 = 목록 || [];
     const 안읽음 = 대화목록.reduce(function (합계, 방) {
       return 합계 + (방.unread || 0);
     }, 0);
@@ -238,11 +247,101 @@ function 채팅목록그리기() {
       대화검색칸.disabled = false;
     }
     대화목록표시();
-  }).catch(function () {
+    캐시로열린방확인();
+  }).catch(function (오류) {
     if (번호 !== 목록번호) {
       return;
     }
+    if (오류 && 오류.code === "BLOCK_LOOKUP") {
+      차단조회실패표시(칸);
+      return;
+    }
     연결실패표시(칸);
+  });
+}
+
+function 차단조회실패표시(칸) {
+  if (!칸) {
+    return;
+  }
+  칸.textContent = "";
+  const 글 = document.createElement("p");
+  글.className = "chat-empty";
+  글.textContent = typeof 차단조회문구 === "string"
+    ? 차단조회문구
+    : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+  const 다시 = document.createElement("button");
+  다시.type = "button";
+  다시.className = "ghost-button block-retry";
+  다시.textContent = "다시 시도";
+  다시.addEventListener("click", function () {
+    채팅목록그리기();
+  });
+  칸.append(글, 다시);
+}
+
+function 채팅목록안내(문구) {
+  const 목록 = document.getElementById("chat-preview");
+  let 칸 = document.getElementById("chat-block-note");
+  if (!칸 && 목록) {
+    칸 = document.createElement("p");
+    칸.id = "chat-block-note";
+    칸.className = "chat-empty";
+    칸.hidden = true;
+    목록.before(칸);
+  }
+  if (!칸) {
+    return;
+  }
+  칸.textContent = 문구 || "";
+  칸.hidden = !문구;
+}
+
+function 이용불가방닫기(문구) {
+  대화창닫기();
+  채팅목록안내(문구 || "현재 이용할 수 없는 채팅방이에요.");
+  채팅목록그리기();
+}
+
+function 캐시로열린방확인() {
+  const 학생 = 로그인한학생가져오기();
+  const 나 = 내공개아이디(학생);
+  if (열린방종류 !== "dm" || !열린상대아이디 || !나) {
+    return;
+  }
+  if (typeof 양방향아이디 === "undefined" || !양방향아이디 || 양방향주인 !== 나) {
+    return;
+  }
+  if (양방향아이디.has(열린상대아이디)) {
+    이용불가방닫기("현재 이용할 수 없는 채팅방이에요.");
+  }
+}
+
+function 열린방차단다시받기() {
+  if (차단확인중 || 열린방종류 !== "dm" || !열린상대아이디 || !열린방아이디) {
+    return;
+  }
+  const 학생 = 로그인한학생가져오기();
+  const 나 = 내공개아이디(학생);
+  const 방 = 열린방아이디;
+  if (!나 || typeof isBlockedBetween !== "function") {
+    이용불가방닫기(typeof 차단조회문구 === "string" ? 차단조회문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+    return;
+  }
+  차단확인중 = true;
+  isBlockedBetween(나, 열린상대아이디).then(function (막힘) {
+    if (열린방아이디 !== 방) {
+      return;
+    }
+    if (막힘) {
+      이용불가방닫기("현재 이용할 수 없는 채팅방이에요.");
+    }
+  }).catch(function () {
+    if (열린방아이디 === 방) {
+      이용불가방닫기(typeof 차단조회문구 === "string" ? 차단조회문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+    }
+  }).then(function () {
+    차단확인중 = false;
   });
 }
 
@@ -353,30 +452,20 @@ function 대화창준비() {
   초대.addEventListener("click", 초대버튼누름);
   const 더보기 = document.createElement("button");
   더보기.type = "button";
+  더보기.id = "chat-more";
   더보기.className = "chat-more";
   더보기.setAttribute("aria-label", "대화 메뉴");
   더보기.setAttribute("aria-expanded", "false");
+  더보기.hidden = true;
   더보기.textContent = "⋯";
   const 메뉴 = document.createElement("div");
   메뉴.id = "chat-more-menu";
   메뉴.className = "chat-more-menu";
   메뉴.hidden = true;
-  const 신고 = document.createElement("button");
-  신고.type = "button";
-  신고.className = "report-text";
-  신고.textContent = "신고하기";
-  신고.addEventListener("click", function () {
-    메뉴.hidden = true;
-    더보기.setAttribute("aria-expanded", "false");
-    const 공개아이디 = 창.dataset.publicId || "";
-    if (공개아이디 && typeof 신고창열기 === "function") {
-      신고창열기(공개아이디);
-    }
-  });
   const 참여자메뉴 = document.createElement("button");
   참여자메뉴.type = "button";
   참여자메뉴.id = "chat-members-menu";
-  참여자메뉴.className = "report-text";
+  참여자메뉴.className = "chat-menu-item";
   참여자메뉴.hidden = true;
   참여자메뉴.textContent = "참여자";
   참여자메뉴.addEventListener("click", function () {
@@ -384,7 +473,7 @@ function 대화창준비() {
     더보기.setAttribute("aria-expanded", "false");
     참여자창열기();
   });
-  메뉴.append(참여자메뉴, 신고);
+  메뉴.appendChild(참여자메뉴);
   더보기.addEventListener("click", function (이벤트) {
     이벤트.stopPropagation();
     const 열림 = 메뉴.hidden;
@@ -510,47 +599,63 @@ function 주소로대화열기(내아이디) {
   if (typeof window.socialNavigate === "function") {
     window.socialNavigate("messages");
   }
-  if (정지된상대인가(상대.공개아이디)) {
-    있던방만열기(내아이디, 상대.공개아이디, 공모전);
+  const 조회문구 = typeof 차단조회문구 === "string" ? 차단조회문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+  if (typeof isBlockedBetween !== "function") {
+    채팅목록안내(조회문구);
     return;
   }
-  새대화열기(내아이디, 상대.공개아이디, 공모전);
-}
-
-// 정지된 학생과는 새 방을 만들지 않고, 이미 있는 방만 제한된 상태로 연다.
-function 있던방만열기(내아이디, 상대아이디, 공모전) {
-  const 번호 = ++대화열기번호;
-  listMyRooms(내아이디).then(function (목록) {
-    if (번호 !== 대화열기번호) {
+  isBlockedBetween(내아이디, 상대.공개아이디).then(function (막힘) {
+    if (막힘) {
+      채팅목록안내("현재 이용할 수 없는 채팅방이에요.");
       return;
     }
-    const 있던방 = (목록 || []).find(function (방) {
-      return 방.otherId === 상대아이디;
-    });
-    if (!있던방) {
-      return;
-    }
-    대화창열기(있던방.id, 상대아이디, "이용이 제한된 학생", 있던방.type, 공모전);
+    새대화열기(내아이디, 상대.공개아이디, 공모전, "현재 이용할 수 없는 채팅방이에요.");
   }).catch(function () {
-    if (번호 === 대화열기번호) {
-      연결실패표시(document.getElementById("chat-preview"));
-    }
+    채팅목록안내(조회문구);
   });
 }
 
-function 새대화열기(내아이디, 상대아이디, 공모전) {
-  if (정지된상대인가(상대아이디)) {
+function 새대화열기(내아이디, 상대아이디, 공모전, 막힌문구) {
+  const 번호 = ++대화열기번호;
+  const 안내 = 막힌문구 || "현재 대화를 시작할 수 없어요.";
+  if (typeof isBlockedBetween !== "function") {
+    채팅목록안내(typeof 차단조회문구 === "string" ? 차단조회문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
     return;
   }
-  const 번호 = ++대화열기번호;
-  getOrCreateDmRoom(내아이디, 상대아이디).then(function (방) {
-    if (번호 === 대화열기번호) {
-      대화창열기(방.id, 상대아이디, 상대닉네임(상대아이디), 방.type, 공모전);
+  const 조회문구 = typeof 차단조회문구 === "string" ? 차단조회문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+  isBlockedBetween(내아이디, 상대아이디).then(function (막힘) {
+    if (번호 !== 대화열기번호) {
+      return;
     }
-  }).catch(function () {
-    if (번호 === 대화열기번호) {
+    if (막힘) {
+      채팅목록안내(안내);
+      return;
+    }
+    getOrCreateDmRoom(내아이디, 상대아이디).then(function (방) {
+      if (!방 || 번호 !== 대화열기번호) {
+        return;
+      }
+      채팅목록안내("");
+      대화창열기(방.id, 상대아이디, 상대닉네임(상대아이디), 방.type || "dm", 공모전);
+    }).catch(function (오류) {
+      if (번호 !== 대화열기번호) {
+        return;
+      }
+      if (오류 && (오류.code === "CHAT_BLOCKED" || (typeof 차단서버코드 === "function" && 차단서버코드(오류) === "USER_BLOCKED"))) {
+        채팅목록안내(안내);
+        return;
+      }
+      if (오류 && 오류.code === "BLOCK_LOOKUP") {
+        채팅목록안내(조회문구);
+        return;
+      }
       연결실패표시(document.getElementById("chat-preview"));
+    });
+  }).catch(function () {
+    if (번호 !== 대화열기번호) {
+      return;
     }
+    채팅목록안내(조회문구);
   });
 }
 
@@ -561,6 +666,50 @@ function 대화창열기(방아이디, 상대아이디, 표시이름, 종류, �
     return;
   }
   대화열기번호 += 1;
+  const 번호 = 대화열기번호;
+  방구독끄기();
+  방구독끄기 = function () {};
+  차단확인타이머정리();
+  const 기록 = document.getElementById("chat-log");
+  if (기록) {
+    기록.textContent = "";
+  }
+  if ((종류 || "dm") === "dm" && 상대아이디) {
+    const 창 = document.getElementById("chat-window");
+    if (창) {
+      창.hidden = true;
+    }
+    대화상세상태(false);
+    if (typeof isBlockedBetween !== "function") {
+      이용불가방닫기(typeof 차단조회문구 === "string" ? 차단조회문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
+    isBlockedBetween(내아이디, 상대아이디).then(function (막힘) {
+      if (번호 !== 대화열기번호) {
+        return;
+      }
+      if (막힘) {
+        이용불가방닫기("현재 이용할 수 없는 채팅방이에요.");
+        return;
+      }
+      대화창채우기(방아이디, 상대아이디, 표시이름, 종류 || "dm", 공모전);
+    }).catch(function () {
+      if (번호 !== 대화열기번호) {
+        return;
+      }
+      이용불가방닫기(typeof 차단조회문구 === "string" ? 차단조회문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+    });
+    return;
+  }
+  대화창채우기(방아이디, 상대아이디, 표시이름, 종류, 공모전);
+}
+
+function 대화창채우기(방아이디, 상대아이디, 표시이름, 종류, 공모전) {
+  const 학생 = 로그인한학생가져오기();
+  const 내아이디 = 내공개아이디(학생);
+  if (!학생 || !내아이디 || !방아이디) {
+    return;
+  }
   if (typeof 패널닫기 === "function") {
     패널닫기();
   }
@@ -568,6 +717,7 @@ function 대화창열기(방아이디, 상대아이디, 표시이름, 종류, �
     window.socialNavigate("messages");
   }
   학생고르기닫기();
+  채팅목록안내("");
   방구독끄기();
   열린방아이디 = 방아이디;
   열린상대아이디 = 상대아이디 || "";
@@ -625,6 +775,10 @@ function 대화창열기(방아이디, 상대아이디, 표시이름, 종류, �
     if (보인메시지 !== 이번기록) {
       return;
     }
+    if (열린방종류 === "dm" && typeof 양방향아이디 !== "undefined" && 양방향아이디 && 양방향아이디.has(열린상대아이디)) {
+      이용불가방닫기("현재 이용할 수 없는 채팅방이에요.");
+      return;
+    }
     if (!기록준비) {
       대기메시지.push(메시지);
       return;
@@ -642,6 +796,7 @@ function 대화창열기(방아이디, 상대아이디, 표시이름, 종류, �
   인원다시읽기(이방);
   매칭바맞추기();
   매칭상태불러오기();
+  차단확인타이머시작();
   const 입력 = document.getElementById("chat-input");
   if (입력 && !입력.disabled) {
     입력.focus();
@@ -681,6 +836,7 @@ function 대화창닫기() {
   대화열기번호 += 1;
   방구독끄기();
   방구독끄기 = function () {};
+  차단확인타이머정리();
   열린방아이디 = "";
   열린상대아이디 = "";
   열린방종류 = "";
@@ -710,18 +866,28 @@ function 대화창닫기() {
 }
 
 function 대화머리그리기() {
-  const 정지 = 정지된상대인가(열린상대아이디);
   const 사람 = 상대학생(열린상대아이디);
   const 이름버튼 = document.getElementById("chat-peer-name");
   const 창 = document.getElementById("chat-window");
   const 단체 = 열린방종류 === "group";
   const 초대 = document.getElementById("chat-invite");
   if (창) {
-    창.dataset.publicId = 단체 || 정지 ? "" : 열린상대아이디;
+    창.dataset.publicId = 단체 ? "" : 열린상대아이디;
   }
   const 참여자메뉴 = document.getElementById("chat-members-menu");
+  const 더보기 = document.getElementById("chat-more");
   if (참여자메뉴) {
     참여자메뉴.hidden = !단체;
+  }
+  if (더보기) {
+    더보기.hidden = !단체;
+    if (!단체) {
+      더보기.setAttribute("aria-expanded", "false");
+      const 메뉴 = document.getElementById("chat-more-menu");
+      if (메뉴) {
+        메뉴.hidden = true;
+      }
+    }
   }
   if (단체) {
     const 제목 = (창 && 창.dataset.peerName) || "단체 대화";
@@ -730,10 +896,10 @@ function 대화머리그리기() {
     이름버튼.dataset.publicId = "";
     document.getElementById("chat-peer-meta").textContent = "";
   } else {
-    이름버튼.textContent = 정지 ? "이용이 제한된 학생" : (사람 ? 상대닉네임(열린상대아이디) : (창 && 창.dataset.peerName ? 창.dataset.peerName : "학생"));
-    이름버튼.disabled = 정지 || !사람;
-    이름버튼.dataset.publicId = 정지 || !사람 ? "" : 열린상대아이디;
-    document.getElementById("chat-peer-meta").textContent = 정지 || !사람 ? "" : "행정학과 · " + 사람.학년 + "학년";
+    이름버튼.textContent = 사람 ? 상대닉네임(열린상대아이디) : (창 && 창.dataset.peerName ? 창.dataset.peerName : "학생");
+    이름버튼.disabled = !사람;
+    이름버튼.dataset.publicId = 사람 ? 열린상대아이디 : "";
+    document.getElementById("chat-peer-meta").textContent = 사람 ? "행정학과 · " + 사람.학년 + "학년" : "";
   }
   if (초대) {
     const 가득 = 단체 && 열린인원 >= 4;
@@ -741,7 +907,7 @@ function 대화머리그리기() {
     초대.classList.toggle("is-dim", 가득);
     초대.setAttribute("aria-disabled", 가득 ? "true" : "false");
   }
-  메시지잠금(단체 ? false : !!정지);
+  메시지잠금(false);
   매칭바맞추기();
 }
 
@@ -968,11 +1134,46 @@ function 매칭버튼누름() {
     매칭알림("마감된 공모전이에요.");
     return;
   }
-  if (상태 === "mine" || 상태 === "theirs") {
-    매칭실행(고른매칭공모전);
-    return;
+  const 방 = 열린방아이디;
+  매칭누름중 = true;
+  매칭전차단확인(방).then(function (막힘) {
+    매칭누름중 = false;
+    if (막힘 || 열린방아이디 !== 방) {
+      return;
+    }
+    if (상태 === "mine" || 상태 === "theirs") {
+      매칭실행(고른매칭공모전);
+      return;
+    }
+    매칭창열기();
+  });
+}
+
+function 매칭전차단확인(방) {
+  const 학생 = 로그인한학생가져오기();
+  const 나 = 내공개아이디(학생);
+  const 조회문구 = typeof 차단조회문구 === "string" ? 차단조회문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+  if (!나 || typeof isBlockedBetween !== "function") {
+    if (열린방아이디 === 방) {
+      매칭알림(조회문구);
+    }
+    return Promise.resolve(true);
   }
-  매칭창열기();
+  return isBlockedBetween(나, 열린상대아이디).then(function (막힘) {
+    if (열린방아이디 !== 방) {
+      return true;
+    }
+    if (막힘) {
+      이용불가방닫기("현재 매칭을 진행할 수 없어요.");
+      return true;
+    }
+    return false;
+  }).catch(function () {
+    if (열린방아이디 === 방) {
+      매칭알림(조회문구);
+    }
+    return true;
+  });
 }
 
 function 매칭창열기() {
@@ -1078,17 +1279,44 @@ function 매칭실행(공모전아이디) {
   }
   const 최대 = 공모전 && typeof getTeamSize === "function" ? getTeamSize(공모전).max : 4;
   const 방 = 열린방아이디;
+  const 상대 = 열린상대아이디;
   매칭누름중 = true;
-  매칭누르기(나, 열린상대아이디, 공모전아이디, 최대, 방).then(function (코드) {
-    if (코드 === "matched") {
-      팀변경알리기();
-    }
-    if (열린방아이디 !== 방) {
+  매칭전차단확인(방).then(function (막힘) {
+    if (막힘 || 열린방아이디 !== 방) {
       return;
     }
-    매칭알림(매칭결과글(코드, 최대));
-    return 매칭상태불러오기();
-  }).catch(function () {
+    return 매칭누르기(나, 상대, 공모전아이디, 최대, 방).then(function (코드) {
+      if (코드 === "USER_BLOCKED") {
+        이용불가방닫기("현재 매칭을 진행할 수 없어요.");
+        return;
+      }
+      if (코드 === "TEAM_MEMBER_BLOCKED") {
+        if (열린방아이디 === 방) {
+          매칭알림("현재 해당 팀에 합류할 수 없어요.");
+        }
+        return;
+      }
+      if (코드 === "matched") {
+        팀변경알리기();
+      }
+      if (열린방아이디 !== 방) {
+        return;
+      }
+      매칭알림(매칭결과글(코드, 최대));
+      return 매칭상태불러오기();
+    });
+  }).catch(function (오류) {
+    const 서버 = typeof 차단서버코드 === "function" ? 차단서버코드(오류) : "";
+    if (서버 === "USER_BLOCKED") {
+      이용불가방닫기("현재 매칭을 진행할 수 없어요.");
+      return;
+    }
+    if (서버 === "TEAM_MEMBER_BLOCKED") {
+      if (열린방아이디 === 방) {
+        매칭알림("현재 해당 팀에 합류할 수 없어요.");
+      }
+      return;
+    }
     if (열린방아이디 === 방) {
       매칭알림("매칭하지 못했어요. 다시 시도해 주세요.");
     }
@@ -1112,6 +1340,12 @@ function 매칭결과글(코드, 최대) {
   }
   if (코드 === "team_full") {
     return "팀 정원(" + 최대 + "명)이 다 차서 확정하지 못했어요.";
+  }
+  if (코드 === "USER_BLOCKED") {
+    return "현재 매칭을 진행할 수 없어요.";
+  }
+  if (코드 === "TEAM_MEMBER_BLOCKED") {
+    return "현재 해당 팀에 합류할 수 없어요.";
   }
   if (코드 === "other_team") {
     return "두 분이 이 공모전에서 이미 서로 다른 팀이에요.";
@@ -1222,9 +1456,6 @@ function 보내기시도() {
   if (!내용 || 칸.disabled) {
     return;
   }
-  if (정지된상대인가(열린상대아이디)) {
-    return;
-  }
   if (내용.length > 1000) {
     보내기오류(보내기실패문구);
     return;
@@ -1233,24 +1464,52 @@ function 보내기시도() {
   보내기버튼막기(true);
   보내기오류("");
   const 이방 = 열린방아이디;
-  sendMessage(이방, 내아이디, 내용).then(function (메시지) {
-    if (열린방아이디 === 이방) {
-      칸.value = "";
-      if (기록준비) {
-        메시지붙이기(메시지, true);
-      } else {
-        대기메시지.push(메시지);
-      }
+  const 종류 = 열린방종류;
+  const 상대 = 열린상대아이디;
+  const 조회문구 = typeof 차단조회문구 === "string" ? 차단조회문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+  const 확인 = 종류 === "dm"
+    ? (typeof isBlockedBetween === "function" ? isBlockedBetween(내아이디, 상대) : Promise.reject(new Error(조회문구)))
+    : Promise.resolve(false);
+  확인.then(function (막힘) {
+    if (열린방아이디 !== 이방) {
+      return;
     }
-    채팅목록그리기();
+    if (막힘) {
+      이용불가방닫기("현재 메시지를 보낼 수 없어요.");
+      return;
+    }
+    return sendMessage(이방, 내아이디, 내용).then(function (메시지) {
+      if (열린방아이디 === 이방) {
+        칸.value = "";
+        if (기록준비) {
+          메시지붙이기(메시지, true);
+        } else {
+          대기메시지.push(메시지);
+        }
+      }
+      채팅목록그리기();
+    }).catch(function (오류) {
+      const 서버 = typeof 차단서버코드 === "function" ? 차단서버코드(오류) : "";
+      if (서버 === "USER_BLOCKED") {
+        if (종류 === "dm") {
+          이용불가방닫기("현재 메시지를 보낼 수 없어요.");
+        } else if (열린방아이디 === 이방) {
+          보내기오류("현재 메시지를 보낼 수 없어요.");
+        }
+        return;
+      }
+      if (열린방아이디 === 이방) {
+        보내기오류(보내기실패문구);
+      }
+    });
   }).catch(function () {
     if (열린방아이디 === 이방) {
-      보내기오류(보내기실패문구);
+      보내기오류(조회문구);
     }
   }).then(function () {
     보내는중 = false;
     if (열린방아이디 === 이방) {
-      보내기버튼막기(정지된상대인가(열린상대아이디));
+      보내기버튼막기(false);
     }
   });
 }
@@ -1321,12 +1580,7 @@ function 학생고르기열기() {
   if (typeof 패널닫기 === "function") {
     패널닫기();
   }
-  const 준비 = typeof 정지아이디받기 === "function" ? 정지아이디받기() : Promise.resolve();
-  준비.then(function () {
-    학생고르기목록();
-  }).catch(function () {
-    학생고르기목록();
-  });
+  학생고르기목록();
 }
 
 function 학생고르기목록() {
@@ -1337,9 +1591,54 @@ function 학생고르기목록() {
     return;
   }
   목록.textContent = "";
+  const 기다리는중 = document.createElement("p");
+  기다리는중.className = "chat-match-empty";
+  기다리는중.textContent = "불러오는 중이에요";
+  목록.appendChild(기다리는중);
+  const 창 = document.getElementById("chat-picker");
+  if (창) {
+    창.hidden = false;
+  }
+  if (typeof getBlockedIds !== "function") {
+    학생고르기실패(목록);
+    return;
+  }
+  getBlockedIds(내아이디, true).then(function (막힌) {
+    if (!목록.isConnected) {
+      return;
+    }
+    학생고르기그리기(목록, 내아이디, 막힌);
+  }).catch(function () {
+    if (!목록.isConnected) {
+      return;
+    }
+    학생고르기실패(목록);
+  });
+}
+
+function 학생고르기실패(목록) {
+  목록.textContent = "";
+  const 글 = document.createElement("p");
+  글.className = "chat-match-empty";
+  글.textContent = typeof 차단조회문구 === "string" ? 차단조회문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+  const 다시 = document.createElement("button");
+  다시.type = "button";
+  다시.className = "ghost-button block-retry";
+  다시.textContent = "다시 시도";
+  다시.addEventListener("click", function () {
+    학생고르기목록();
+  });
+  목록.append(글, 다시);
+}
+
+function 학생고르기그리기(목록, 내아이디, 막힌) {
+  목록.textContent = "";
   const 명단 = (typeof 학생명단 === "undefined" ? [] : 학생명단)
     .filter(function (사람) {
-      return 사람.공개아이디 !== 내아이디 && !정지된상대인가(사람.공개아이디);
+      if (!사람.공개아이디 || 사람.공개아이디 === 내아이디) {
+        return false;
+      }
+      return !(막힌 && 막힌.has && 막힌.has(사람.공개아이디));
     })
     .slice()
     .sort(function (가, 나) {
@@ -1363,7 +1662,16 @@ function 학생고르기목록() {
     });
     목록.appendChild(버튼);
   });
-  document.getElementById("chat-picker").hidden = false;
+  if (!명단.length) {
+    const 없음 = document.createElement("p");
+    없음.className = "chat-match-empty";
+    없음.textContent = "대화할 수 있는 학생이 없어요.";
+    목록.appendChild(없음);
+  }
+  const 창 = document.getElementById("chat-picker");
+  if (창) {
+    창.hidden = false;
+  }
 }
 
 function 학생고르기닫기() {
@@ -1516,10 +1824,6 @@ function 초대버튼누름() {
     보내기오류("정원(4명)이 다 찼어요.");
     return;
   }
-  if (열린방종류 !== "group" && 정지된상대인가(열린상대아이디)) {
-    보내기오류("이용이 제한된 학생과는 단톡방을 만들 수 없어요.");
-    return;
-  }
   초대창열기();
 }
 
@@ -1600,9 +1904,10 @@ function 초대창열기() {
   if (창) {
     창.hidden = false;
   }
-  const 정지일 = typeof 정지아이디받기 === "function" ? 정지아이디받기() : Promise.resolve();
-  Promise.all([프로필먼저받기().catch(function () { return null; }), 정지일.catch(function () { return null; })]).then(function (결과) {
-    if (결과[0] === null && typeof 프로필연결문구 === "string") {
+  프로필먼저받기().then(function () {
+    초대목록그리기();
+  }).catch(function () {
+    if (typeof 프로필연결문구 === "string") {
       초대오류(프로필연결문구);
     }
     초대목록그리기();
@@ -1665,9 +1970,6 @@ function 초대목록그리기() {
   목록.textContent = "";
   (typeof 학생명단 === "undefined" ? [] : 학생명단).filter(function (사람) {
     if (!사람.공개아이디 || 사람.공개아이디 === 내아이디 || 이미[사람.공개아이디]) {
-      return false;
-    }
-    if (정지된상대인가(사람.공개아이디)) {
       return false;
     }
     if (검색 && 상대닉네임(사람.공개아이디).indexOf(검색) === -1) {
@@ -1737,7 +2039,12 @@ function 초대확정() {
       초대창닫기();
       채팅목록그리기();
     }).catch(function (오류) {
-      const 글 = 오류 && 오류.message ? 오류.message : "";
+      const 글 = 오류 && 오류.message ? String(오류.message) : "";
+      const 서버 = typeof 차단서버코드 === "function" ? 차단서버코드(오류) : "";
+      if (서버) {
+        초대오류("초대하지 못했어요. 잠시 후 다시 시도해 주세요.");
+        return;
+      }
       초대오류(글.indexOf("정원") !== -1 ? "정원(4명)이 다 찼어요." : "초대하지 못했어요. 잠시 후 다시 시도해 주세요.");
     });
     return;
@@ -1761,8 +2068,13 @@ function 초대확정() {
     대화창열기(방.id, "", 방.title || 제목, "group");
     채팅목록그리기();
   }).catch(function (오류) {
-    const 글 = 오류 && 오류.message ? 오류.message : "";
-    초대오류(글.indexOf("4명") !== -1 ? 글 : "단톡방을 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
+    const 글 = 오류 && 오류.message ? String(오류.message) : "";
+    const 서버 = typeof 차단서버코드 === "function" ? 차단서버코드(오류) : "";
+    if (서버 || 글.indexOf("4명") === -1) {
+      초대오류("단톡방을 만들지 못했어요. 잠시 후 다시 시도해 주세요.");
+      return;
+    }
+    초대오류(글);
   });
 }
 

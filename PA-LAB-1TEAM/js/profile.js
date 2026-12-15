@@ -26,6 +26,28 @@ document.addEventListener("DOMContentLoaded", function () {
 
   const 내프로필인가 = 대상.학번 === 나.학번;
 
+  if (!내프로필인가) {
+    const 내아이디 = 공개아이디확보(나);
+    if (!내아이디 || typeof isBlockedBetween !== "function") {
+      프로필확인실패(영역, 화면);
+      return;
+    }
+    isBlockedBetween(내아이디, 대상.공개아이디).then(function (막힘) {
+      if (막힘) {
+        document.title = "행정사";
+        영역.appendChild(프로필가림());
+        화면.hidden = false;
+        return;
+      }
+      프로필내용그리기();
+    }).catch(function () {
+      프로필확인실패(영역, 화면);
+    });
+    return;
+  }
+  프로필내용그리기();
+
+  function 프로필내용그리기() {
   getProfile(대상.공개아이디).then(function (프로필) {
     return Promise.all([
       getMyCart(대상.공개아이디).then(function (목록) {
@@ -66,7 +88,11 @@ document.addEventListener("DOMContentLoaded", function () {
     const 카드 = 프로필카드만들기(자료);
     if (!내프로필인가) {
       카드.appendChild(프로필버튼(나, 대상, 매칭에서 || 장바구니에서, 매칭공모전));
-      카드.appendChild(신고버튼(대상.공개아이디));
+      if (typeof 차단하기버튼 === "function") {
+        카드.appendChild(차단하기버튼(대상.공개아이디, 자료.닉네임));
+      }
+    } else if (typeof 차단관리버튼 === "function") {
+      카드.appendChild(차단관리버튼());
     }
     영역.appendChild(카드);
     프로필온도채우기(공개아이디확보(나), 대상.공개아이디, 내프로필인가, 묶음.프로필.showTemp !== false);
@@ -76,6 +102,7 @@ document.addEventListener("DOMContentLoaded", function () {
     영역.appendChild(불러오기실패());
     화면.hidden = false;
   });
+  }
 });
 
 // 사진 오른쪽에 협업 온도를 둔다. 확인이 끝나기 전에는 숫자를 만들지 않는다.
@@ -253,17 +280,6 @@ function 프로필버튼(나, 대상, 매칭에서, 공모전아이디) {
     채팅.href = "home.html?chat=" + encodeURIComponent(대상.공개아이디);
     채팅.textContent = "채팅하기";
   }
-  if (typeof 정지확인 === "function") {
-    정지확인(대상.공개아이디).then(function (정지) {
-      if (정지 && 정지.suspended) {
-        채팅.classList.add("is-dim");
-        채팅.removeAttribute("href");
-        채팅.setAttribute("aria-disabled", "true");
-      }
-    }).catch(function () {
-      // 확인이 안 되면 사유를 보여 주지 않고 버튼만 둔다.
-    });
-  }
 
   const 찜 = document.createElement("button");
   찜.type = "button";
@@ -284,16 +300,30 @@ function 프로필버튼(나, 대상, 매칭에서, 공모전아이디) {
       }
       채팅.disabled = true;
       안내.hidden = true;
-      getOrCreateDmRoom(내아이디, 대상.공개아이디).then(function () {
-        let 주소 = "home.html?chat=" + encodeURIComponent(대상.공개아이디);
-        if (공모전아이디) {
-          주소 += "&contest=" + encodeURIComponent(공모전아이디);
-        }
-        window.location.href = 주소;
-      }).catch(function () {
-        안내.textContent = "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+      const 실패 = function (글) {
+        안내.textContent = 글;
         안내.hidden = false;
         채팅.disabled = false;
+      };
+      if (!내아이디 || typeof isBlockedBetween !== "function") {
+        실패("정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
+        return;
+      }
+      isBlockedBetween(내아이디, 대상.공개아이디).then(function (막힘) {
+        if (막힘) {
+          실패("현재 대화를 시작할 수 없어요.");
+          return;
+        }
+        return getOrCreateDmRoom(내아이디, 대상.공개아이디).then(function () {
+          let 주소 = "home.html?chat=" + encodeURIComponent(대상.공개아이디);
+          if (공모전아이디) {
+            주소 += "&contest=" + encodeURIComponent(공모전아이디);
+          }
+          window.location.href = 주소;
+        });
+      }).catch(function (오류) {
+        const 막힌시작 = 오류 && (오류.code === "CHAT_BLOCKED" || (typeof 차단서버코드 === "function" && 차단서버코드(오류) === "USER_BLOCKED"));
+        실패(막힌시작 ? "현재 대화를 시작할 수 없어요." : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.");
       });
     });
   }
@@ -347,17 +377,36 @@ function 찜버튼글(버튼, 켜짐) {
   버튼.setAttribute("aria-pressed", 켜짐 ? "true" : "false");
 }
 
-function 신고버튼(공개아이디) {
-  const 버튼 = document.createElement("button");
-  버튼.type = "button";
-  버튼.className = "report-text";
-  버튼.textContent = "신고하기";
-  버튼.addEventListener("click", function () {
-    if (typeof 신고창열기 === "function") {
-      신고창열기(공개아이디);
-    }
+function 프로필가림() {
+  const 상자 = document.createElement("section");
+  상자.className = "profile-card profile-empty";
+  const 안내 = document.createElement("p");
+  안내.textContent = "현재 해당 프로필을 확인할 수 없어요.";
+  const 버튼 = document.createElement("a");
+  버튼.className = "ghost-button profile-link";
+  버튼.href = "home.html";
+  버튼.textContent = "홈으로";
+  상자.append(안내, 버튼);
+  return 상자;
+}
+
+function 프로필확인실패(영역, 화면) {
+  document.title = "행정사";
+  영역.textContent = "";
+  const 상자 = document.createElement("section");
+  상자.className = "profile-card profile-empty";
+  const 안내 = document.createElement("p");
+  안내.textContent = "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+  const 다시 = document.createElement("button");
+  다시.type = "button";
+  다시.className = "ghost-button profile-link";
+  다시.textContent = "다시 시도";
+  다시.addEventListener("click", function () {
+    window.location.reload();
   });
-  return 버튼;
+  상자.append(안내, 다시);
+  영역.appendChild(상자);
+  화면.hidden = false;
 }
 
 function 볼수없는프로필() {

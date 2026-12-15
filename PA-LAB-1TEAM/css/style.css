@@ -3860,6 +3860,7 @@ a.team-member-row {
   vertical-align: middle;
   font-size: 14px;
   line-height: 1.45;
+  word-break: break-word;
 }
 
 .admin-table th {
@@ -4193,37 +4194,67 @@ a.team-member-row {
   }
 }
 
-/* ----- 신고 ----- */
-
-.report-text {
-  display: inline-block;
-  margin-top: var(--space-2);
-  padding: 0;
+.chat-menu-item {
+  display: block;
+  width: 100%;
+  margin: 0;
+  padding: var(--space-1);
   border: 0;
   background: transparent;
   color: var(--color-text-faint);
   font: inherit;
   font-size: 13px;
   line-height: 1.4;
+  text-align: left;
   cursor: pointer;
 }
 
-.profile-card > .report-text {
+.block-text {
+  display: block;
   width: 100%;
+  margin-top: var(--space-2);
+  padding: 0;
+  border: 0;
+  background: transparent;
+  color: #c24141;
+  font: inherit;
+  font-size: 13px;
+  line-height: 1.4;
   text-align: center;
+  cursor: pointer;
 }
 
-.chat-more-menu .report-text {
+.block-manage {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
   width: 100%;
-  margin: 0;
-  padding: var(--space-1);
+  margin-top: var(--space-3);
+  padding: var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: var(--color-text);
+  font: inherit;
+  font-size: 15px;
+  font-weight: 600;
   text-align: left;
+  cursor: pointer;
 }
 
-.report-modal {
+.block-arrow {
+  flex: 0 0 auto;
+  width: 18px;
+  height: 18px;
+  color: var(--color-text-sub);
+}
+
+.block-ask,
+.block-modal {
   position: fixed;
   inset: 0;
-  z-index: 9;
+  z-index: 30;
   display: flex;
   align-items: center;
   justify-content: center;
@@ -4231,7 +4262,11 @@ a.team-member-row {
   background: rgba(0, 0, 0, 0.4);
 }
 
-.report-card {
+.block-ask {
+  z-index: 40;
+}
+
+.block-card {
   width: min(400px, 100%);
   max-height: min(640px, 100%);
   overflow: auto;
@@ -4240,84 +4275,155 @@ a.team-member-row {
   border-radius: var(--radius-card);
 }
 
-.report-card h2 {
-  margin: 0 0 var(--space-2);
+.block-card h2 {
+  margin: 0;
   font-size: 18px;
+  line-height: 1.4;
 }
 
-.report-form {
+.block-head {
   display: flex;
-  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
   gap: var(--space-2);
 }
 
-.report-form textarea {
-  width: 100%;
-  min-width: 0;
-  min-height: 96px;
-  padding: var(--space-2);
-  resize: vertical;
-}
-
-.report-pending {
-  margin: 0 0 var(--space-2);
+.block-close {
+  flex: 0 0 auto;
+  width: 32px;
+  height: 32px;
+  padding: 0;
+  border: 0;
+  background: transparent;
   color: var(--color-text-sub);
-  font-size: 15px;
-  line-height: 1.5;
-}
-
-.report-close {
-  width: 100%;
-}
-
-.report-tabs {
-  flex-basis: auto;
-  flex-direction: row;
-  width: 100%;
-  margin-bottom: var(--space-2);
-}
-
-.report-filters {
-  margin-bottom: var(--space-2);
-}
-
-.report-detail {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-  max-width: 720px;
-}
-
-.report-detail .info-table,
-.report-detail .detail-list,
-.report-actions {
-  width: 100%;
-}
-
-.report-actions {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: var(--space-2);
-}
-
-#report-rows tr {
+  font: inherit;
+  font-size: 24px;
+  line-height: 1;
   cursor: pointer;
 }
 
-.admin-table td,
-.report-detail dd {
-  word-break: break-word;
+.block-ask-body {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+  margin-top: var(--space-2);
+}
+
+.block-ask-body p,
+.block-ask-message,
+.block-list-status,
+.block-empty {
+  margin: 0;
+  color: var(--color-text-sub);
+  font-size: 14px;
+  line-height: 1.5;
+}
+
+.block-ask-message,
+.block-list-status {
+  margin-top: var(--space-2);
+  color: var(--color-text);
+}
+
+.block-ask-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-1);
+  margin-top: var(--space-3);
+}
+
+.block-ask-actions .ghost-button,
+.block-ask-actions .block-danger {
+  flex: 1 1 0;
+  min-width: 0;
+}
+
+.block-danger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-height: 48px;
+  padding: var(--space-1) var(--space-2);
+  border: 0;
+  border-radius: var(--radius-control);
+  background: #c24141;
+  color: #fff;
+  font: inherit;
+  font-size: 16px;
+  font-weight: 600;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+.block-danger:disabled,
+.block-ask-actions .ghost-button:disabled {
+  opacity: 0.55;
+  cursor: default;
+}
+
+.block-list {
+  max-height: min(360px, 50vh);
+  margin-top: var(--space-2);
+  overflow: auto;
+}
+
+.block-row {
+  display: flex;
+  align-items: center;
+  gap: var(--space-1);
+  min-width: 0;
+  padding: var(--space-1) 0;
+  border-bottom: 1px solid var(--color-line);
+}
+
+.block-avatar {
+  display: grid;
+  flex: 0 0 40px;
+  place-items: center;
+  width: 40px;
+  height: 40px;
+  border-radius: var(--radius-pill);
+  background: var(--color-bg);
+  color: var(--color-text-faint);
+}
+
+.block-avatar svg {
+  width: 22px;
+  height: 22px;
+  fill: currentColor;
+}
+
+.block-name {
+  flex: 1 1 auto;
+  min-width: 0;
+  margin: 0;
+  overflow: hidden;
+  font-size: 15px;
+  font-weight: 700;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.block-release {
+  flex: 0 0 auto;
+  min-height: 36px;
+  padding: 4px 10px;
+  font-size: 13px;
+}
+
+.block-retry {
+  width: 100%;
+  margin-top: var(--space-2);
 }
 
 @media (max-width: 360px) {
-  .report-card {
+  .block-card {
     padding: var(--space-2);
   }
 
-  .report-tabs {
-    flex-direction: column;
+  .block-ask-actions .ghost-button,
+  .block-ask-actions .block-danger {
+    font-size: 14px;
   }
 }
 
@@ -4404,6 +4510,16 @@ a.team-member-row {
   flex-wrap: wrap;
   gap: var(--space-1);
   margin-top: var(--space-2);
+}
+
+#match-error .ghost-button {
+  margin-top: var(--space-2);
+  margin-right: var(--space-1);
+}
+
+#chat-block-note {
+  margin: 0 var(--space-2) var(--space-1);
+  overflow-wrap: anywhere;
 }
 
 .match-actions .primary-button,

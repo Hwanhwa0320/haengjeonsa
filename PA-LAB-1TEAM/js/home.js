@@ -1147,6 +1147,7 @@ function 상호평가칸(공모전, 평가상태) {
   return 묶음;
 }
 
+// 이미 확정된 팀은 차단해도 인원과 닉네임을 그대로 둔다. 프로필만 열 수 없다.
 function 확정팀(팀, 공모전, 나, 프로필맵) {
   const 묶음 = document.createElement("div");
   const 최대 = 팀최대(팀, 공모전);

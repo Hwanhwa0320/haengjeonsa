@@ -38,6 +38,12 @@ document.addEventListener("DOMContentLoaded", function () {
   document.getElementById("match-home").addEventListener("click", function () {
     window.location.href = "home.html";
   });
+  const 다시 = document.getElementById("match-error-retry");
+  if (다시) {
+    다시.addEventListener("click", function () {
+      window.location.reload();
+    });
+  }
   화면준비();
 });
 
@@ -66,12 +72,17 @@ function 화면준비() {
     document.title = (공모전.이름 || "AI 매칭") + " | 행정사";
     const 기록 = 기록읽기(매칭공모전);
     if (기록.이번 && 기록.이번.length) {
-      const 아이디들 = 기록.이번.map(function (항목) {
-        return 항목.id;
-      });
-      return getProfiles(아이디들).then(function (맵) {
-        매칭후보맵 = 맵 || {};
-        결과보이기(기록.이번, 기록.넓힘, false, !!기록.ai);
+      return 추천에서차단빼기(기록.이번).then(function (남은) {
+        if (!남은.length) {
+          없음보이기(false);
+          return;
+        }
+        return getProfiles(남은.map(function (항목) {
+          return 항목.id;
+        })).then(function (맵) {
+          매칭후보맵 = 맵 || {};
+          결과보이기(남은, 기록.넓힘, false, !!기록.ai);
+        });
       });
     }
     시작화면보이기();
@@ -141,10 +152,17 @@ function 추천시작(이어서) {
     (후보 || []).forEach(function (사람) {
       매칭후보맵[사람.id] = 사람.profile;
     });
+    if (!후보 || !후보.length) {
+      return 기다림.then(function () {
+        return { 고름: [], 넓힘: false, ai: false };
+      });
+    }
     return pickWithAI(매칭나, 후보, 고른성격.slice()).then(function (ai답) {
       const 합침 = 추천합치기(매칭나, 후보, checkAIResult(ai답, 후보));
       return 기다림.then(function () {
-        return { 고름: 합침.목록, 넓힘: !!(후보 && 후보.넓혀서찾음), ai: 합침.ai };
+        return 추천에서차단빼기(합침.목록).then(function (고름) {
+          return { 고름: 고름, 넓힘: !!(후보 && 후보.넓혀서찾음), ai: 합침.ai };
+        });
       });
     });
   }).then(function (결과) {
@@ -241,9 +259,7 @@ function 없음보이기(이미봤음) {
   구역("match-error", true);
   구역("match-empty", false);
   const 글 = document.getElementById("match-empty-text");
-  글.textContent = 이미봤음
-    ? "더 추천할 학생이 없어요."
-    : "아직 이 공모전에 함께할 학생이 없어요. 나중에 다시 확인해 주세요.";
+  글.textContent = "현재 추천할 수 있는 팀원이 없어요.";
   document.getElementById("match-restart").hidden = !이미봤음;
   document.getElementById("match-home").hidden = 이미봤음;
 }
@@ -258,6 +274,10 @@ function 오류보이기(글) {
   const 홈 = document.getElementById("match-error-home");
   if (홈) {
     홈.hidden = 글 !== "찾을 수 없는 공모전이에요." && 글 !== "마감된 공모전이에요.";
+  }
+  const 다시 = document.getElementById("match-error-retry");
+  if (다시) {
+    다시.hidden = 글 !== 매칭연결문구;
   }
 }
 
@@ -331,13 +351,33 @@ function 기록지우기(공모전) {
   sessionStorage.setItem(매칭기록키, JSON.stringify(전체));
 }
 
+// 보여 주기 직전에 차단 관계를 한 번 더 확인한다. 막힌 학생으로 빈자리를 채우지 않는다.
+function 추천에서차단빼기(목록) {
+  const 학생 = typeof 로그인한학생가져오기 === "function" ? 로그인한학생가져오기() : null;
+  const 나 = typeof 공개아이디확보 === "function" ? 공개아이디확보(학생) : "";
+  if (!나 || typeof getBlockedIds !== "function") {
+    return Promise.reject(new Error(매칭연결문구));
+  }
+  return getBlockedIds(나, true).then(function (집합) {
+    return (목록 || []).filter(function (항목) {
+      return 항목 && 항목.id && !집합.has(항목.id);
+    });
+  });
+}
+
 // 같은 공모전을 담은 학생 가운데 같이 활동할 수 있는 사람만 남긴다.
 // 통과한 사람이 3명보다 적으면 연락 방법과 원하는 성격을 풀고 다시 거른다.
 // 그때 결과 배열에 넓혀서찾음 표시를 붙인다.
 async function filterCandidates(me, contestId, wantedTraits, excludeIds) {
-  const 아이디들 = await getStudentsByContest(contestId, me && me.id);
+  const 전체아이디 = await getStudentsByContest(contestId, me && me.id);
+  if (typeof getBlockedIds !== "function") {
+    throw new Error(매칭연결문구);
+  }
+  const 차단 = await getBlockedIds(me && me.id, true);
+  const 아이디들 = 전체아이디.filter(function (아이디) {
+    return 아이디 && !차단.has(아이디);
+  });
   const 맵 = await getProfiles(아이디들);
-  const 정지 = typeof 정지아이디받기 === "function" ? await 정지아이디받기() : [];
   const 빼기 = {};
   (excludeIds || []).forEach(function (아이디) {
     빼기[아이디] = true;
@@ -345,7 +385,7 @@ async function filterCandidates(me, contestId, wantedTraits, excludeIds) {
   if (me && me.id) {
     빼기[me.id] = true;
   }
-  (정지 || []).forEach(function (아이디) {
+  차단.forEach(function (아이디) {
     빼기[아이디] = true;
   });
 

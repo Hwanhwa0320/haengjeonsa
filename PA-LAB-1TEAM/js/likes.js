@@ -27,11 +27,17 @@ function 찜목록그리기() {
     칸.appendChild(찜안내(찜연결문구));
     return;
   }
-  getMyLikes(내아이디).then(function (아이디들) {
+  const 차단일 = typeof getBlockedIds === "function"
+    ? getBlockedIds(내아이디)
+    : Promise.reject(new Error("정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."));
+  Promise.all([getMyLikes(내아이디), 차단일]).then(function (결과) {
     if (번호 !== 찜그리기번호 || !칸) {
       return;
     }
-    const 목록 = (아이디들 || []).filter(보이는학생).slice(0, 5);
+    const 차단 = 결과[1];
+    const 목록 = (결과[0] || []).filter(function (아이디) {
+      return 보이는학생(아이디) && 차단 && !차단.has(아이디);
+    }).slice(0, 5);
     if (목록.length === 0) {
       칸.textContent = "";
       칸.appendChild(찜안내("아직 찜한 학생이 없어요", "like-empty"));
@@ -67,6 +73,12 @@ function 찜목록그리기() {
     }
     칸.textContent = "";
     칸.appendChild(찜안내(typeof 찜연결문구 === "string" ? 찜연결문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요."));
+    const 다시 = document.createElement("button");
+    다시.type = "button";
+    다시.className = "ghost-button block-retry";
+    다시.textContent = "다시 시도";
+    다시.addEventListener("click", 찜목록그리기);
+    칸.appendChild(다시);
   });
 }
 
