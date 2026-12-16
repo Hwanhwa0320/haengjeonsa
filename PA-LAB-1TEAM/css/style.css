@@ -1802,7 +1802,7 @@ body.profile-intro-open #home [data-panel] {
 }
 
 .profile-meta,
-.profile-card .profile-intro,
+.profile-card .profile-bio,
 .profile-missing,
 .status-badge {
   margin-top: var(--space-1);
@@ -1810,13 +1810,13 @@ body.profile-intro-open #home [data-panel] {
 
 .profile-meta,
 .profile-missing,
-.profile-card .profile-intro {
+.profile-card .profile-bio {
   margin-bottom: 0;
   font-size: 14px;
   line-height: 1.5;
 }
 
-.profile-card .profile-intro {
+.profile-card .profile-bio {
   color: var(--color-text);
 }
 

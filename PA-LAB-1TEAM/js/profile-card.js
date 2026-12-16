@@ -40,7 +40,7 @@ function 머리부분(자료) {
   소속.textContent = (자료.학과 || "행정학과") + " · " + 자료.학년 + "학년";
 
   const 소개 = document.createElement("p");
-  소개.className = 자료.소개 ? "profile-intro" : "profile-missing";
+  소개.className = 자료.소개 ? "profile-bio" : "profile-missing";
   소개.textContent = 자료.소개 || "아직 선택하지 않았어요";
 
   글.append(닉네임, 소속, 소개, 참여배지(자료.참여상태));
