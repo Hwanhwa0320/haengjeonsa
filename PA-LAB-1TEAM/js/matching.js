@@ -1,5 +1,5 @@
 // 공모전을 담은 뒤 팀원을 추천하는 화면.
-// pickWithAI가 Edge Function match-team에 후보를 보내고, 실패하면 fallbackPick을 쓴다.
+// pickWithAI가 Edge Function match-team-recovery에 후보를 보내고, 실패하면 fallbackPick을 쓴다.
 // 학번, 이름, 생년월일, 닉네임, 점수, 순위는 서버로 보내지 않는다.
 
 const 매칭기록키 = "행정사_매칭본학생";
@@ -21,6 +21,8 @@ document.addEventListener("DOMContentLoaded", function () {
   if (!화면) {
     return;
   }
+  고른성격 = 기록읽기(매칭공모전).성격;
+  성격접힘준비();
   성격칩그리기();
   document.getElementById("match-start").addEventListener("click", function () {
     추천시작(false);
@@ -103,7 +105,7 @@ function 성격칩그리기() {
     칩.type = "button";
     칩.className = "filter-chip";
     칩.textContent = 문구;
-    칩.setAttribute("aria-pressed", "false");
+    칩.setAttribute("aria-pressed", 고른성격.indexOf(문구) === -1 ? "false" : "true");
     칩.addEventListener("click", function () {
       const 켜짐 = 칩.getAttribute("aria-pressed") === "true";
       if (!켜짐 && 고른성격.length >= 2) {
@@ -116,9 +118,42 @@ function 성격칩그리기() {
       if (!켜짐) {
         고른성격.push(문구);
       }
+      성격요약갱신();
     });
     칸.appendChild(칩);
   });
+  성격요약갱신();
+}
+
+function 성격접힘준비() {
+  const 버튼 = document.getElementById("trait-toggle");
+  const 패널 = document.getElementById("trait-panel");
+  if (!버튼 || !패널 || 버튼.dataset.ready === "yes") {
+    return;
+  }
+  버튼.dataset.ready = "yes";
+  버튼.addEventListener("click", function () {
+    성격패널열기(버튼.getAttribute("aria-expanded") !== "true");
+  });
+  성격패널열기(false);
+}
+
+function 성격패널열기(열림) {
+  const 버튼 = document.getElementById("trait-toggle");
+  const 패널 = document.getElementById("trait-panel");
+  if (!버튼 || !패널) {
+    return;
+  }
+  버튼.setAttribute("aria-expanded", 열림 ? "true" : "false");
+  패널.hidden = !열림;
+}
+
+function 성격요약갱신() {
+  const 요약 = document.getElementById("trait-summary");
+  if (!요약) {
+    return;
+  }
+  요약.textContent = 고른성격.length ? 고른성격.join(", ") : "눌러서 고르기";
 }
 
 function 매칭마감인가(공모전) {
@@ -137,6 +172,7 @@ function 추천시작(이어서) {
     return;
   }
   매칭중 = true;
+  const 원하는성격 = 고른성격.slice();
   버튼잠금(true);
   찾기중보이기();
   const 기다림 = new Promise(function (완료) {
@@ -146,7 +182,7 @@ function 추천시작(이어서) {
     매칭나 = 나;
     const 기록 = 기록읽기(매칭공모전);
     const 빼기 = 이어서 ? (기록.본 || []) : [];
-    return filterCandidates(나, 매칭공모전, 고른성격.slice(), 빼기);
+    return filterCandidates(나, 매칭공모전, 원하는성격, 빼기);
   }).then(function (후보) {
     매칭후보맵 = {};
     (후보 || []).forEach(function (사람) {
@@ -157,8 +193,8 @@ function 추천시작(이어서) {
         return { 고름: [], 넓힘: false, ai: false };
       });
     }
-    return pickWithAI(매칭나, 후보, 고른성격.slice()).then(function (ai답) {
-      const 합침 = 추천합치기(매칭나, 후보, checkAIResult(ai답, 후보));
+    return pickWithAI(매칭나, 후보, 원하는성격).then(function (ai답) {
+      const 합침 = 추천합치기(매칭나, 후보, ai답, 원하는성격);
       return 기다림.then(function () {
         return 추천에서차단빼기(합침.목록).then(function (고름) {
           return { 고름: 고름, 넓힘: !!(후보 && 후보.넓혀서찾음), ai: 합침.ai };
@@ -180,6 +216,7 @@ function 추천시작(이어서) {
     기록.이번 = 이번;
     기록.넓힘 = 결과.넓힘;
     기록.ai = !!결과.ai;
+    기록.성격 = 원하는성격;
     기록저장(매칭공모전, 기록);
     결과보이기(이번, 결과.넓힘, true, !!결과.ai);
   }).catch(function () {
@@ -310,11 +347,21 @@ function 추천카드(항목) {
   return 카드;
 }
 
+function 기록항목키(공모전) {
+  const 학생 = typeof 로그인한학생가져오기 === "function" ? 로그인한학생가져오기() : null;
+  const 아이디 = typeof 공개아이디확보 === "function" ? 공개아이디확보(학생) : "";
+  return 아이디 ? JSON.stringify([아이디, 공모전]) : "";
+}
+
 function 기록읽기(공모전) {
-  const 빈값 = { 본: [], 이번: [], 넓힘: false };
+  const 빈값 = { 본: [], 이번: [], 넓힘: false, 성격: [] };
+  const 키 = 기록항목키(공모전);
+  if (!키) {
+    return 빈값;
+  }
   try {
     const 전체 = JSON.parse(sessionStorage.getItem(매칭기록키) || "{}");
-    const 값 = 전체[공모전];
+    const 값 = 전체[키];
     if (!값 || typeof 값 !== "object") {
       return 빈값;
     }
@@ -322,7 +369,8 @@ function 기록읽기(공모전) {
       본: Array.isArray(값.본) ? 값.본.filter(function (아이디) { return typeof 아이디 === "string"; }) : [],
       이번: Array.isArray(값.이번) ? 값.이번 : [],
       넓힘: !!값.넓힘,
-      ai: !!값.ai
+      ai: !!값.ai,
+      성격: Array.isArray(값.성격) ? 글자만(값.성격).slice(0, 2) : []
     };
   } catch (오류) {
     return 빈값;
@@ -330,24 +378,32 @@ function 기록읽기(공모전) {
 }
 
 function 기록저장(공모전, 값) {
+  const 키 = 기록항목키(공모전);
+  if (!키) {
+    return;
+  }
   let 전체 = {};
   try {
     전체 = JSON.parse(sessionStorage.getItem(매칭기록키) || "{}");
   } catch (오류) {
     전체 = {};
   }
-  전체[공모전] = 값;
+  전체[키] = 값;
   sessionStorage.setItem(매칭기록키, JSON.stringify(전체));
 }
 
 function 기록지우기(공모전) {
+  const 키 = 기록항목키(공모전);
+  if (!키) {
+    return;
+  }
   let 전체 = {};
   try {
     전체 = JSON.parse(sessionStorage.getItem(매칭기록키) || "{}");
   } catch (오류) {
     전체 = {};
   }
-  delete 전체[공모전];
+  delete 전체[키];
   sessionStorage.setItem(매칭기록키, JSON.stringify(전체));
 }
 
@@ -422,15 +478,18 @@ async function filterCandidates(me, contestId, wantedTraits, excludeIds) {
   return 넓힘;
 }
 
-// match-team에 후보만 보낸다. 키는 이 파일에 두지 않는다.
+// match-team-recovery에 후보만 보낸다. 키는 이 파일에 두지 않는다.
 // 15초 안에 성공 답이 없으면 null. 화면 오류는 띄우지 않고, 코드만 남긴다.
 async function pickWithAI(me, candidates, wantedTraits) {
   if (!window.sb || !window.sb.functions || typeof window.sb.functions.invoke !== "function") {
     console.warn("AI_FAIL");
     return null;
   }
+  const 원하는성격 = 글자만(wantedTraits).slice(0, 2);
   const 후보 = (candidates || []).filter(function (사람) {
     return 사람 && 사람.id;
+  }).sort(function (가, 나) {
+    return 성격우선순서(가, 나, 원하는성격);
   }).slice(0, 30);
   const body = {
     me: 매칭본문(me),
@@ -439,25 +498,39 @@ async function pickWithAI(me, candidates, wantedTraits) {
       항목.id = 사람.id;
       return 항목;
     }),
-    wantedTraits: (wantedTraits || []).filter(function (문구) {
-      return typeof 문구 === "string" && 문구;
-    }).slice(0, 2)
+    wantedTraits: 원하는성격
   };
   try {
     const 결과 = await 시간안에(
-      window.sb.functions.invoke("match-team", { body: body }),
+      window.sb.functions.invoke("match-team-recovery", { body: body }),
       15000
     );
+    if (결과 && 결과.error) {
+      console.warn(함수오류코드(결과.error));
+      return null;
+    }
     const 데이터 = 결과 && 결과.data;
     if (데이터 && 데이터.ok === true && Array.isArray(데이터.picks) && 데이터.picks.length) {
-      return 데이터.picks;
+      return checkAIResult(데이터.picks, 후보);
     }
     console.warn(데이터 && 데이터.ok === false ? 안전한코드(데이터.error) : "AI_FAIL");
     return null;
   } catch (오류) {
-    console.warn(오류 && 오류.message === "TIMEOUT" ? "TIMEOUT" : "AI_FAIL");
+    console.warn(오류 && 오류.message === "TIMEOUT" ? "TIMEOUT" : 함수오류코드(오류));
     return null;
   }
+}
+
+function 함수오류코드(오류) {
+  const 종류 = 오류 && 오류.name;
+  if (종류 === "FunctionsHttpError") {
+    const 상태 = 오류.context && 오류.context.status;
+    return Number.isInteger(상태) && 상태 >= 100 && 상태 <= 599 ? 종류 + " " + 상태 : 종류;
+  }
+  if (종류 === "FunctionsFetchError" || 종류 === "FunctionsRelayError") {
+    return 종류;
+  }
+  return "AI_FAIL";
 }
 
 function 매칭본문(프로필) {
@@ -480,9 +553,9 @@ function 글자만(목록) {
 }
 
 function 안전한코드(값) {
-  const 글 = typeof 값 === "string" ? 값.trim() : "";
-  if (/^[A-Za-z0-9_]{1,40}$/.test(글)) {
-    return 글;
+  const 코드 = ["NO_KEY", "AI_LIMIT", "AI_ERROR", "AI_EMPTY", "AI_TIMEOUT"];
+  if (코드.includes(값)) {
+    return 값;
   }
   return "AI_FAIL";
 }
@@ -516,9 +589,9 @@ function 시간안에(작업, 밀리초) {
 }
 
 // AI가 4명보다 적게 골랐고 남은 후보가 있으면 규칙 추천으로 5명까지 채운다.
-function 추천합치기(나, 후보, 검사) {
+function 추천합치기(나, 후보, 검사, 원하는성격) {
   if (!검사 || !검사.length) {
-    return { 목록: fallbackPick(나, 후보), ai: false };
+    return { 목록: fallbackPick(나, 후보, 원하는성격), ai: false };
   }
   if (검사.length >= 4) {
     return { 목록: 검사.slice(0, 5), ai: true };
@@ -534,7 +607,7 @@ function 추천합치기(나, 후보, 검사) {
   if (!남은.length) {
     return { 목록: 목록, ai: true };
   }
-  fallbackPick(나, 남은).forEach(function (항목) {
+  fallbackPick(나, 남은, 원하는성격).forEach(function (항목) {
     if (목록.length >= 5 || 골랐음[항목.id]) {
       return;
     }
@@ -549,15 +622,15 @@ function checkAIResult(result, candidates) {
   if (!Array.isArray(result)) {
     return null;
   }
-  const 있는아이디 = {};
+  const 있는아이디 = new Set();
   (candidates || []).forEach(function (사람) {
     if (사람 && 사람.id) {
-      있는아이디[사람.id] = true;
+      있는아이디.add(사람.id);
     }
   });
   const 고름 = [];
   result.forEach(function (항목) {
-    if (!항목 || !있는아이디[항목.id] || 고름.length >= 5) {
+    if (!항목 || !있는아이디.has(항목.id) || 고름.length >= 5) {
       return;
     }
     if (고름.some(function (값) { return 값.id === 항목.id; })) {
@@ -572,12 +645,14 @@ function checkAIResult(result, candidates) {
   return 고름.length ? 고름 : null;
 }
 
-// 나에게 없는 강점을 많이 채워 주는 순. 같으면 순서를 섞는다. 최대 5명.
+// 원하는 성격이 있으면 우선하고, 그다음 나에게 없는 강점을 많이 채워 주는 순. 최대 5명.
 // 몇 개인지 세는 숫자는 문장에 넣지 않는다.
-function fallbackPick(me, candidates) {
+function fallbackPick(me, candidates, wantedTraits) {
+  const 원하는성격 = wantedTraits || [];
   const 섞음 = 배열섞기((candidates || []).slice());
   섞음.sort(function (가, 나) {
-    return 채워줄강점(me, 나.profile).length - 채워줄강점(me, 가.profile).length;
+    return 성격우선순서(가, 나, 원하는성격)
+      || 채워줄강점(me, 나.profile).length - 채워줄강점(me, 가.profile).length;
   });
   return 섞음.slice(0, 5).map(function (사람) {
     return { id: 사람.id, reason: 추천이유문장(me, 사람.profile) };
@@ -621,16 +696,40 @@ function 시간목록(프로필) {
 }
 
 function 겹치는시간(가, 나) {
-  const 상대시간 = 시간목록(나);
-  return 시간목록(가).filter(function (칸) {
-    return 상대시간.indexOf(칸) !== -1;
+  const 요일무관 = 단독선택문구.요일;
+  const 시간무관 = 단독선택문구.시간;
+  const 내시간 = (가 && 가.시간) || {};
+  const 상대시간 = (나 && 나.시간) || {};
+  const 공통시간 = new Set();
+  Object.keys(내시간).forEach(function (요일) {
+    Object.keys(상대시간).forEach(function (상대요일) {
+      if (요일 !== 상대요일 && 요일 !== 요일무관 && 상대요일 !== 요일무관) {
+        return;
+      }
+      글자만(내시간[요일]).forEach(function (칸) {
+        글자만(상대시간[상대요일]).forEach(function (상대칸) {
+          if (칸 === 상대칸 || 칸 === 시간무관 || 상대칸 === 시간무관) {
+            공통시간.add(칸 === 시간무관 ? 상대칸 : 칸);
+          }
+        });
+      });
+    });
   });
+  return Array.from(공통시간);
 }
 
 function 겹치는연락(가, 나) {
-  const 상대 = ((나 && 나.연락수단) || []);
-  return ((가 && 가.연락수단) || []).filter(function (수단) {
-    return 수단 && 상대.indexOf(수단) !== -1;
+  const 무관 = 단독선택문구.연락수단;
+  const 내수단 = 글자만(가 && 가.연락수단);
+  const 상대수단 = 글자만(나 && 나.연락수단);
+  if (내수단.includes(무관)) {
+    return 상대수단;
+  }
+  if (상대수단.includes(무관)) {
+    return 내수단;
+  }
+  return 내수단.filter(function (수단) {
+    return 상대수단.includes(수단);
   });
 }
 
@@ -639,6 +738,10 @@ function 성격있음(프로필, 원하는것) {
   return 원하는것.some(function (문구) {
     return 성격.indexOf(문구) !== -1;
   });
+}
+
+function 성격우선순서(가, 나, 원하는성격) {
+  return Number(성격있음(나.profile, 원하는성격)) - Number(성격있음(가.profile, 원하는성격));
 }
 
 function 배열섞기(목록) {

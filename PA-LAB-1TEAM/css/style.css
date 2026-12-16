@@ -4676,6 +4676,77 @@ a.team-member-row {
   font-size: 14px;
 }
 
+.trait-toggle {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2);
+  width: 100%;
+  padding: 12px var(--space-2);
+  border: 1px solid var(--color-line);
+  border-radius: var(--radius-control);
+  background: var(--color-card);
+  color: inherit;
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.trait-toggle:hover {
+  background: var(--color-bg);
+}
+
+.trait-toggle:focus-visible {
+  outline: 2px solid var(--color-main);
+  outline-offset: 2px;
+}
+
+.trait-toggle-copy {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  min-width: 0;
+}
+
+.trait-toggle #trait-label {
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.trait-summary {
+  overflow: hidden;
+  color: var(--color-text-sub);
+  font-size: 13px;
+  font-weight: 500;
+  line-height: 1.4;
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+
+.trait-chevron {
+  flex: 0 0 auto;
+  width: 8px;
+  height: 8px;
+  margin-right: 4px;
+  border-right: 2px solid var(--color-text-sub);
+  border-bottom: 2px solid var(--color-text-sub);
+  transform: rotate(45deg) translateY(-2px);
+}
+
+.trait-toggle[aria-expanded="true"] .trait-chevron {
+  transform: rotate(225deg) translateY(-2px);
+}
+
+.trait-panel {
+  display: flex;
+  flex-direction: column;
+  gap: var(--space-1);
+}
+
+.trait-panel[hidden] {
+  display: none;
+}
+
 .match-loading-text {
   font-size: 16px;
   font-weight: 700;
