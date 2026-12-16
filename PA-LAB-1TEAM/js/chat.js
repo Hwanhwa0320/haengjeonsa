@@ -585,8 +585,14 @@ function 대화창준비() {
 }
 
 // home.html?chat=u03 처럼 공개아이디가 있으면 그 학생과의 대화창을 연다.
+// home.html?room=방아이디 는 팝업에서 단체·팀 채팅으로 들어올 때 쓴다.
 function 주소로대화열기(내아이디) {
   const 주소 = new URLSearchParams(window.location.search);
+  const 방주소 = 주소.get("room") || "";
+  if (방주소) {
+    주소로방열기(내아이디, 방주소);
+    return;
+  }
   const 공개아이디 = 주소.get("chat") || 주소.get("dm");
   const 공모전 = 주소.get("contest") || "";
   if (!공개아이디) {
@@ -613,6 +619,51 @@ function 주소로대화열기(내아이디) {
   }).catch(function () {
     채팅목록안내(조회문구);
   });
+}
+
+// 팝업으로 넘어온 방. 참여가 확인된 뒤에만 연다. 내용은 여기서 보여 주지 않는다.
+function 주소로방열기(내아이디, 방아이디) {
+  if (!window.sb || !방아이디) {
+    return;
+  }
+  const 조회문구 = typeof 차단조회문구 === "string" ? 차단조회문구 : "정보를 불러오지 못했어요. 잠시 후 다시 시도해 주세요.";
+  window.sb.from("rooms").select("id, type, title").eq("id", 방아이디).maybeSingle().then(function (방결과) {
+    if (방결과.error || !방결과.data) {
+      return null;
+    }
+    return window.sb.from("room_members").select("user_id").eq("room_id", 방아이디).then(function (멤버결과) {
+      if (멤버결과.error || !멤버결과.data) {
+        return;
+      }
+      const 멤버 = 멤버결과.data.map(function (행) {
+        return 행.user_id;
+      });
+      if (멤버.indexOf(내아이디) === -1) {
+        return;
+      }
+      const 방 = 방결과.data;
+      if (방.type === "dm") {
+        const 상대 = 멤버.filter(function (아이디) {
+          return 아이디 !== 내아이디;
+        })[0] || "";
+        if (!상대 || typeof isBlockedBetween !== "function") {
+          채팅목록안내(조회문구);
+          return;
+        }
+        isBlockedBetween(내아이디, 상대).then(function (막힘) {
+          if (막힘) {
+            채팅목록안내("현재 이용할 수 없는 채팅방이에요.");
+            return;
+          }
+          대화창열기(방.id, 상대, 상대닉네임(상대), "dm");
+        }).catch(function () {
+          채팅목록안내(조회문구);
+        });
+        return;
+      }
+      대화창열기(방.id, "", 방.title || "단체 대화", 방.type || "group");
+    });
+  }).catch(function () {});
 }
 
 function 새대화열기(내아이디, 상대아이디, 공모전, 막힌문구) {
