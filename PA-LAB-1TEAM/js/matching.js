@@ -589,35 +589,40 @@ function 시간안에(작업, 밀리초) {
 }
 
 // AI가 4명보다 적게 골랐고 남은 후보가 있으면 규칙 추천으로 5명까지 채운다.
+// 강점 이름을 나열한 이유는 누가 골랐든 한 문장으로 바꾼다.
 function 추천합치기(나, 후보, 검사, 원하는성격) {
+  let 목록;
+  let ai;
   if (!검사 || !검사.length) {
-    return { 목록: fallbackPick(나, 후보, 원하는성격), ai: false };
-  }
-  if (검사.length >= 4) {
-    return { 목록: 검사.slice(0, 5), ai: true };
-  }
-  const 골랐음 = {};
-  검사.forEach(function (항목) {
-    골랐음[항목.id] = true;
-  });
-  const 남은 = (후보 || []).filter(function (사람) {
-    return 사람 && !골랐음[사람.id];
-  });
-  const 목록 = 검사.slice(0, 5);
-  if (!남은.length) {
-    return { 목록: 목록, ai: true };
-  }
-  fallbackPick(나, 남은, 원하는성격).forEach(function (항목) {
-    if (목록.length >= 5 || 골랐음[항목.id]) {
-      return;
+    목록 = fallbackPick(나, 후보, 원하는성격);
+    ai = false;
+  } else if (검사.length >= 4) {
+    목록 = 검사.slice(0, 5);
+    ai = true;
+  } else {
+    const 골랐음 = {};
+    검사.forEach(function (항목) {
+      골랐음[항목.id] = true;
+    });
+    const 남은 = (후보 || []).filter(function (사람) {
+      return 사람 && !골랐음[사람.id];
+    });
+    목록 = 검사.slice(0, 5);
+    if (남은.length) {
+      fallbackPick(나, 남은, 원하는성격).forEach(function (항목) {
+        if (목록.length >= 5 || 골랐음[항목.id]) {
+          return;
+        }
+        목록.push(항목);
+        골랐음[항목.id] = true;
+      });
     }
-    목록.push(항목);
-    골랐음[항목.id] = true;
-  });
-  return { 목록: 목록, ai: true };
+    ai = true;
+  }
+  return { 목록: 이유정리(나, 후보, 목록), ai: ai };
 }
 
-// 후보에 있는 아이디만, 이유는 80자 이내의 글만 남긴다. 쓸 수 없으면 null.
+// 후보에 있는 아이디만 남긴다. 이유 문장은 이유정리에서 다듬는다.
 function checkAIResult(result, candidates) {
   if (!Array.isArray(result)) {
     return null;
@@ -637,12 +642,60 @@ function checkAIResult(result, candidates) {
       return;
     }
     const 이유 = typeof 항목.reason === "string" ? 항목.reason.trim() : "";
-    if (!이유 || 이유.length > 80) {
-      return;
-    }
     고름.push({ id: 항목.id, reason: 이유 });
   });
   return 고름.length ? 고름 : null;
+}
+
+// 설명 문장은 그대로 두고, 강점 나열이나 빈 이유만 한 문장으로 바꾼다.
+function 이유정리(나, 후보, 목록) {
+  const 프로필 = {};
+  (후보 || []).forEach(function (사람) {
+    if (사람 && 사람.id) {
+      프로필[사람.id] = 사람.profile;
+    }
+  });
+  return (목록 || []).map(function (항목) {
+    if (!항목 || !항목.id) {
+      return 항목;
+    }
+    const 이유 = typeof 항목.reason === "string" ? 항목.reason.trim() : "";
+    if (!목록같은이유(이유)) {
+      return { id: 항목.id, reason: 이유 };
+    }
+    return { id: 항목.id, reason: 추천이유문장(나, 프로필[항목.id]) };
+  });
+}
+
+// 강점 문구를 그대로 붙인 이유인지 본다.
+function 목록같은이유(이유) {
+  if (!이유 || 이유.length > 80) {
+    return true;
+  }
+  if (이유.indexOf("맡으실 수 있으니") !== -1 || 이유.indexOf("강점을 가진") !== -1) {
+    return true;
+  }
+  if (그림문자인가(이유)) {
+    return true;
+  }
+  const 능력 = (이유.match(/잘해요|잘 내요|능숙해요|자신 있어요|습득해요/g) || []).length;
+  if (능력 >= 2) {
+    return true;
+  }
+  return 능력 === 1 && 이유.length < 25;
+}
+
+function 그림문자인가(글) {
+  for (let 번호 = 0; 번호 < 글.length; 번호 += 1) {
+    const 코드 = 글.charCodeAt(번호);
+    if (코드 >= 0xD800 && 코드 <= 0xDBFF) {
+      return true;
+    }
+    if (코드 >= 0x2600 && 코드 <= 0x27BF) {
+      return true;
+    }
+  }
+  return false;
 }
 
 // 원하는 성격이 있으면 우선하고, 그다음 나에게 없는 강점을 많이 채워 주는 순. 최대 5명.
@@ -659,14 +712,67 @@ function fallbackPick(me, candidates, wantedTraits) {
   });
 }
 
+// 상대에게만 있는 역할 한두 개를 한 문장으로 말한다. 강점 이름 전체는 붙이지 않는다.
 function 추천이유문장(나, 상대) {
-  const 내강점 = ((나 && 나.강점) || []).filter(Boolean);
-  const 내글 = 내강점.length ? 내강점.join(", ") : "지금 맡은 역할";
-  const 채움 = 채워줄강점(나, 상대).slice(0, 2);
-  const 채움글 = 채움.length ? 채움.join(", ") : "다른";
-  const 시간 = 겹치는시간(나, 상대);
-  const 시간글 = 시간.length ? 시간.slice(0, 2).join(", ") : "같은 시간";
-  return 내글 + "을 맡으실 수 있으니, " + 채움글 + " 강점을 가진 분을 추천했어요 · " + 시간글 + " 활동";
+  const 역할 = 채워줄강점(나, 상대).slice(0, 2).map(역할이름).filter(Boolean);
+  const 시간 = 같이할시간(나, 상대);
+  if (!역할.length) {
+    return 시간
+      ? 시간.replace("같이할 수 있어요.", "같이할 수 있는 분이에요.")
+      : "일정과 연락을 맞출 수 있는 분이에요.";
+  }
+  const 앞 = 역할[0];
+  const 몸 = 역할.length === 1
+    ? 앞 + 을를(앞) + " 맡아 줄 수 있는 분이에요."
+    : 앞 + 와과(앞) + " " + 역할[1] + 을를(역할[1]) + " 맡아 줄 수 있는 분이에요.";
+  return 시간 ? 몸 + " " + 시간 : 몸;
+}
+
+// "💻 PPT 제작을 잘해요"처럼 고른 문구에서 역할 이름만 남긴다.
+function 역할이름(강점) {
+  const 글 = String(강점 || "").replace(/^[^0-9A-Za-z가-힣]+/, "").trim();
+  const 짧은말 = {
+    "아이디어를 잘 내요": "아이디어",
+    "외국어에 능숙해요": "외국어",
+    "팀을 이끄는 데 자신 있어요": "팀을 이끄는 일",
+    "새로운 정보를 빠르게 습득해요": "새 정보 습득"
+  };
+  if (짧은말[글]) {
+    return 짧은말[글];
+  }
+  return 글.replace(/(을|를)\s*잘해요$/, "").trim() || 글;
+}
+
+function 을를(단어) {
+  return 받침있나(단어) ? "을" : "를";
+}
+
+function 와과(단어) {
+  return 받침있나(단어) ? "과" : "와";
+}
+
+function 받침있나(단어) {
+  const 끝 = String(단어 || "").charCodeAt(String(단어 || "").length - 1);
+  if (!(끝 >= 0xAC00 && 끝 <= 0xD7A3)) {
+    return false;
+  }
+  return (끝 - 0xAC00) % 28 !== 0;
+}
+
+// "시간 조율 가능해요"만 겹치면 이유에 넣지 않는다. 카드마다 같은 말이 반복된다.
+function 같이할시간(나, 상대) {
+  const 무관 = 단독선택문구.시간;
+  const 칸 = 겹치는시간(나, 상대).filter(function (값) {
+    return 값 && 값 !== 무관;
+  })[0];
+  if (!칸) {
+    return "";
+  }
+  const 글 = String(칸).replace(/^[^0-9A-Za-z가-힣]+/, "").replace(/\s*\([^)]*\)\s*$/, "").trim();
+  if (!글 || 글.indexOf("조율") !== -1) {
+    return "";
+  }
+  return 글 + "에 같이할 수 있어요.";
 }
 
 function 채워줄강점(나, 상대) {
